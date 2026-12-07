@@ -143,10 +143,13 @@ function renderNavbar(): string {
 
 function renderProductCard(product: Product): string {
   return `
-    <article class="product-card" data-product-id="${product.id}">
+    <article class="product-item" data-product-id="${product.id}">
       <div class="product-img-wrap">
         ${product.badge ? `<span class="product-badge">${product.badge}</span>` : ''}
         <img src="${product.image}" alt="${product.name}" loading="lazy" />
+      </div>
+      <div class="product-swatches-mini">
+        ${product.colors.map((c) => `<span class="swatch-mini" style="background: ${c.hex};" title="${c.name}"></span>`).join('')}
       </div>
       <div class="product-meta">${product.collection} · ${product.material}</div>
       <h3 class="product-name">${product.name}</h3>
@@ -316,17 +319,33 @@ function renderHomePage(): string {
       </div>
     </section>
 
-    <!-- Products Section (ONLY Section Using Card Format) -->
-    <section id="home-products">
+    <!-- Separate Products Section (No Card Format, 16 Multi-Color Light-Theme Products) -->
+    <section class="products-section" id="home-products">
       <div class="section-header">
         <div>
-          <div class="section-eyebrow">Curated Frames</div>
-          <h2 class="section-title">Featured Spectacles</h2>
+          <div class="section-eyebrow">Complete Eyewear &amp; Sunglasses Collection</div>
+          <h2 class="section-title">16 Signature Frames &amp; Editorial Looks</h2>
         </div>
-        <a href="#/products" class="btn-glass">View All Frames →</a>
+        <a href="#/products" class="btn-glass">Dedicated Catalog →</a>
+      </div>
+      <div class="filter-bar">
+        ${['All', 'Titanium', 'Acetate', 'Rimless', 'Blue-Light', 'Sunglasses']
+          .map(
+            (cat) => `
+          <button class="filter-pill ${state.selectedCategory === cat ? 'active' : ''}" data-category="${cat}">
+            ${cat}
+          </button>
+        `
+          )
+          .join('')}
       </div>
       <div class="product-grid">
-        ${PRODUCTS.map(renderProductCard).join('')}
+        ${(state.selectedCategory === 'All'
+          ? PRODUCTS
+          : PRODUCTS.filter((p) => p.category === state.selectedCategory)
+        )
+          .map(renderProductCard)
+          .join('')}
       </div>
     </section>
 
@@ -395,7 +414,7 @@ function renderHomePage(): string {
 }
 
 function renderProductsPage(): string {
-  const categories = ['All', 'Titanium', 'Acetate', 'Rimless', 'Blue-Light'];
+  const categories = ['All', 'Titanium', 'Acetate', 'Rimless', 'Blue-Light', 'Sunglasses'];
   const filtered =
     state.selectedCategory === 'All'
       ? PRODUCTS
