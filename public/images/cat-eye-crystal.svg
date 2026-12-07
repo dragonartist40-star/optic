@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <defs>
+    <radialGradient id="bg4" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#060913"/>
+    </radialGradient>
+    <linearGradient id="champagne" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#d97706" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="lens4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.16"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#bg4)"/>
+  <ellipse cx="300" cy="315" rx="185" ry="18" fill="#000" opacity="0.45"/>
+  <!-- Cat-Eye Crystal Frames -->
+  <path d="M115 142 Q195 130 270 162 Q265 245 195 248 Q128 242 115 142 Z" fill="url(#lens4)" stroke="url(#champagne)" stroke-width="10"/>
+  <path d="M485 142 Q405 130 330 162 Q335 245 405 248 Q472 242 485 142 Z" fill="url(#lens4)" stroke="url(#champagne)" stroke-width="10"/>
+  <!-- Bridge -->
+  <path d="M270 172 Q300 158 330 172" stroke="url(#champagne)" stroke-width="8" stroke-linecap="round"/>
+  <!-- Gold Temple Accents -->
+  <path d="M118 148 L75 138" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M482 148 L525 138" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>
+</svg>

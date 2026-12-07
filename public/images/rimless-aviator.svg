@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <defs>
+    <radialGradient id="bg3" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#060913"/>
+    </radialGradient>
+    <linearGradient id="lens3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0.18"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#bg3)"/>
+  <ellipse cx="300" cy="315" rx="185" ry="18" fill="#000" opacity="0.45"/>
+  <!-- Rimless Navigator Lenses -->
+  <path d="M125 145 L268 145 L258 242 Q200 265 135 232 Z" fill="url(#lens3)" stroke="#7dd3fc" stroke-opacity="0.45" stroke-width="2"/>
+  <path d="M332 145 L475 145 L465 232 Q400 265 342 242 Z" fill="url(#lens3)" stroke="#7dd3fc" stroke-opacity="0.45" stroke-width="2"/>
+  <!-- Double Titanium Bridge -->
+  <path d="M266 150 L334 150" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+  <path d="M268 172 Q300 160 332 172" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Tension Temples -->
+  <path d="M125 162 L72 154" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+  <path d="M475 162 L528 154" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round"/>
+</svg>

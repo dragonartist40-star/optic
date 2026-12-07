@@ -1,0 +1,585 @@
+import './style.css';
+import { PRODUCTS, GOOGLE_REVIEWS, STORE_CONTACT, type Product } from './data/products';
+import { initHero3D } from './components/Hero3D';
+
+interface CartItem {
+  product: Product;
+  color: string;
+  quantity: number;
+}
+
+const state = {
+  route: window.location.hash || '#/',
+  selectedCategory: 'All',
+  cart: [] as CartItem[],
+  cartOpen: false,
+  mobileMenuOpen: false,
+  cleanup3D: null as (() => void) | null,
+};
+
+function navigate(hash: string) {
+  window.location.hash = hash;
+}
+
+function getCartCount(): number {
+  return state.cart.reduce((sum, item) => sum + item.quantity, 0);
+}
+
+function getCartTotal(): number {
+  return state.cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+}
+
+function addToCart(product: Product, color?: string) {
+  const chosenColor = color || product.colors[0].name;
+  const existing = state.cart.find(
+    (item) => item.product.id === product.id && item.color === chosenColor
+  );
+  if (existing) {
+    existing.quantity += 1;
+  } else {
+    state.cart.push({ product, color: chosenColor, quantity: 1 });
+  }
+  state.cartOpen = true;
+  render();
+}
+
+function updateCartQty(index: number, delta: number) {
+  const item = state.cart[index];
+  if (!item) return;
+  item.quantity += delta;
+  if (item.quantity <= 0) {
+    state.cart.splice(index, 1);
+  }
+  render();
+}
+
+function renderNavbar(): string {
+  const isHome = state.route === '#/' || state.route === '';
+  const isProducts = state.route === '#/products' || state.route.startsWith('#/product/');
+  const isAbout = state.route === '#/about';
+  const isDetached = window.scrollY > 40;
+
+  return `
+    <div class="navbar-wrapper ${isDetached ? 'detached' : ''}" id="navbar-wrapper">
+      <nav class="navbar">
+        <a class="nav-brand" href="#/">
+          <span class="brand-dot"></span>
+          <span>${STORE_CONTACT.brand}</span>
+        </a>
+        <div class="nav-links">
+          <a class="nav-link ${isHome ? 'active' : ''}" href="#/">Home</a>
+          <a class="nav-link ${isProducts ? 'active' : ''}" href="#/products">Products</a>
+          <a class="nav-link ${isAbout ? 'active' : ''}" href="#/about">About</a>
+          <a class="nav-link" href="#/" data-scroll="reviews">Reviews</a>
+          <a class="nav-link" href="#/" data-scroll="contact">Contact</a>
+        </div>
+        <div class="nav-actions">
+          <button class="icon-btn" id="open-cart-btn">
+            <span>Bag</span>
+            <span class="cart-badge">${getCartCount()}</span>
+          </button>
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle Menu">☰</button>
+        </div>
+      </nav>
+    </div>
+    <div class="mobile-nav-drawer ${state.mobileMenuOpen ? 'open' : ''}" id="mobile-nav-drawer">
+      <a class="nav-link ${isHome ? 'active' : ''}" href="#/">Home</a>
+      <a class="nav-link ${isProducts ? 'active' : ''}" href="#/products">Products</a>
+      <a class="nav-link ${isAbout ? 'active' : ''}" href="#/about">About</a>
+      <a class="nav-link" href="#/" data-scroll="reviews">Reviews</a>
+      <a class="nav-link" href="#/" data-scroll="contact">Contact</a>
+    </div>
+  `;
+}
+
+function renderProductCard(product: Product): string {
+  return `
+    <article class="glass-card product-card" data-product-id="${product.id}">
+      <div class="product-img-wrap">
+        ${product.badge ? `<span class="product-badge">${product.badge}</span>` : ''}
+        <img src="${product.image}" alt="${product.name}" loading="lazy" />
+      </div>
+      <div class="product-meta">${product.collection} · ${product.material}</div>
+      <h3 class="product-name">${product.name}</h3>
+      <div class="product-footer">
+        <div>
+          <span class="product-price">₹${product.price.toLocaleString('en-IN')}</span>
+          ${product.originalPrice ? `<span class="product-price-old">₹${product.originalPrice.toLocaleString('en-IN')}</span>` : ''}
+        </div>
+        <button class="btn-glass" style="padding: 8px 14px; font-size: 0.82rem;" data-quick-add="${product.id}">
+          + Add
+        </button>
+      </div>
+    </article>
+  `;
+}
+
+function renderHomePage(): string {
+  return `
+    <section class="hero-section">
+      <div class="hero-text-col">
+        <div class="hero-pill">
+          <span>●</span> Spatial Eyewear Studio · 2026 Collection
+        </div>
+        <h1 class="hero-title" id="hero-typewriter"><span id="typewriter-text"></span><span class="typewriter-cursor"></span></h1>
+        <p class="hero-subtitle">
+          Discover featherweight Japanese beta-titanium and sculpted bio-acetate spectacles.
+          Interact with our 3D spatial frame preview or explore the curated collection below.
+        </p>
+        <div class="hero-cta">
+          <a href="#/products" class="btn-primary">Explore Collection</a>
+          <a href="#/about" class="btn-glass">Our Atelier</a>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="stat-value">8.9g</div>
+            <div class="stat-label">Ultra-light Rimless</div>
+          </div>
+          <div>
+            <div class="stat-value">4.9 ★</div>
+            <div class="stat-label">Google Rating</div>
+          </div>
+          <div>
+            <div class="stat-value">1.67</div>
+            <div class="stat-label">High-Index Lenses</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-3d-wrap" id="hero-3d-container">
+        <div class="hero-3d-hint">Drag to rotate 3D spectacles</div>
+      </div>
+    </section>
+
+    <section id="home-products">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Curated Frames</div>
+          <h2 class="section-title">Featured Spectacles</h2>
+        </div>
+        <a href="#/products" class="btn-glass">View All Frames →</a>
+      </div>
+      <div class="product-grid">
+        ${PRODUCTS.map(renderProductCard).join('')}
+      </div>
+    </section>
+
+    <section id="reviews">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Verified Google Reviews</div>
+          <h2 class="section-title">${STORE_CONTACT.googleRating} ★ Rated by ${STORE_CONTACT.googleTotalReviews} Clients</h2>
+        </div>
+      </div>
+      <div class="reviews-grid">
+        ${GOOGLE_REVIEWS.map(
+          (rev) => `
+          <div class="glass-card review-card">
+            <div class="review-header">
+              <div class="review-avatar">${rev.avatarInitials}</div>
+              <div>
+                <div style="font-weight: 600;">${rev.author}</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">${rev.date} · Google Review</div>
+              </div>
+            </div>
+            <div class="stars" style="margin-bottom: 10px;">★★★★★</div>
+            <p style="color: var(--text-secondary); font-size: 0.94rem; margin-bottom: 12px;">"${rev.text}"</p>
+            <div style="font-size: 0.78rem; color: var(--accent-cyan);">Verified Frame: ${rev.verifiedFrame}</div>
+          </div>
+        `
+        ).join('')}
+      </div>
+    </section>
+
+    <section id="contact">
+      <div class="glass-panel contact-panel">
+        <div>
+          <div class="section-eyebrow">Visit The Studio</div>
+          <h2 class="section-title" style="margin-bottom: 12px;">Book a Spatial Fitting</h2>
+          <p style="color: var(--text-secondary); margin-bottom: 24px;">
+            Step into our New York flagship for a 3D facial topography scan and custom lens calibration.
+          </p>
+          <div style="display: grid; gap: 12px;">
+            <div class="contact-item">
+              <span class="contact-label">Address</span>
+              <span>${STORE_CONTACT.address}</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-label">Phone &amp; Concierge</span>
+              <span>${STORE_CONTACT.phone} · ${STORE_CONTACT.email}</span>
+            </div>
+            <div class="contact-item">
+              <span class="contact-label">Atelier Hours</span>
+              <span>${STORE_CONTACT.hours}</span>
+            </div>
+          </div>
+        </div>
+        <form id="contact-form" style="display: flex; flex-direction: column; gap: 14px; justify-content: center;">
+          <input type="text" class="contact-input" placeholder="Your Full Name" required />
+          <input type="email" class="contact-input" placeholder="Email Address" required />
+          <textarea rows="3" class="contact-input" placeholder="Preferred frame or eye exam inquiry..." required style="resize: vertical;"></textarea>
+          <button type="submit" class="btn-primary">Request Appointment</button>
+          <div id="contact-status" style="font-size: 0.85rem; color: var(--accent-champagne); font-weight: 600;"></div>
+        </form>
+      </div>
+    </section>
+  `;
+}
+
+function renderProductsPage(): string {
+  const categories = ['All', 'Titanium', 'Acetate', 'Rimless', 'Blue-Light'];
+  const filtered =
+    state.selectedCategory === 'All'
+      ? PRODUCTS
+      : PRODUCTS.filter((p) => p.category === state.selectedCategory);
+
+  return `
+    <div class="section-header">
+      <div>
+        <div class="section-eyebrow">Complete Catalog</div>
+        <h1 class="section-title">All Optical Frames</h1>
+      </div>
+    </div>
+    <div class="filter-bar">
+      ${categories
+        .map(
+          (cat) => `
+        <button class="filter-pill ${state.selectedCategory === cat ? 'active' : ''}" data-category="${cat}">
+          ${cat}
+        </button>
+      `
+        )
+        .join('')}
+    </div>
+    <div class="product-grid">
+      ${filtered.map(renderProductCard).join('')}
+    </div>
+  `;
+}
+
+function renderProductDetailPage(productId: string): string {
+  const product = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
+  return `
+    <div style="margin-bottom: 22px;">
+      <a href="#/products" class="btn-glass" style="padding: 8px 18px; font-size: 0.85rem;">← Back to Products</a>
+    </div>
+    <div class="glass-panel detail-grid">
+      <div class="detail-img-box">
+        <img src="${product.image}" alt="${product.name}" />
+      </div>
+      <div>
+        <div class="section-eyebrow">${product.collection} · ${product.category}</div>
+        <h1 style="font-size: 2.2rem; margin-bottom: 8px;">${product.name}</h1>
+        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px;">
+          <span class="stars">★★★★★</span>
+          <span style="color: var(--text-secondary); font-size: 0.9rem;">${product.rating} (${product.reviewCount} reviews)</span>
+        </div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-size: 2rem; font-weight: 700; margin-bottom: 16px;">
+          ₹${product.price.toLocaleString('en-IN')}
+          ${product.originalPrice ? `<span class="product-price-old" style="font-size: 1.1rem;">₹${product.originalPrice.toLocaleString('en-IN')}</span>` : ''}
+        </div>
+        <p style="color: var(--text-secondary); margin-bottom: 20px;">${product.description}</p>
+
+        <div style="font-size: 0.85rem; color: var(--text-secondary);">Frame Finish</div>
+        <div class="color-swatches" id="detail-swatches">
+          ${product.colors
+            .map(
+              (c, idx) => `
+            <button class="swatch ${idx === 0 ? 'active' : ''}" style="background: ${c.hex};" title="${c.name}" data-color="${c.name}"></button>
+          `
+            )
+            .join('')}
+        </div>
+
+        <div class="spec-grid">
+          <div class="spec-box">
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Lens Width</div>
+            <div style="font-weight: 600;">${product.dimensions.lensWidth} mm</div>
+          </div>
+          <div class="spec-box">
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Bridge</div>
+            <div style="font-weight: 600;">${product.dimensions.bridge} mm</div>
+          </div>
+          <div class="spec-box">
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Weight</div>
+            <div style="font-weight: 600;">${product.weight}</div>
+          </div>
+        </div>
+
+        <ul style="list-style: none; display: grid; gap: 8px; margin-bottom: 26px; color: var(--text-secondary); font-size: 0.92rem;">
+          ${product.features.map((f) => `<li>✓ &nbsp;${f}</li>`).join('')}
+        </ul>
+
+        <button class="btn-primary" style="width: 100%;" id="detail-add-btn" data-id="${product.id}">
+          Add to Bag — ₹${product.price.toLocaleString('en-IN')}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderAboutPage(): string {
+  return `
+    <div class="glass-panel" style="padding: 44px; margin-bottom: 40px;">
+      <div class="section-eyebrow">About Aether Optics</div>
+      <h1 class="hero-title" style="font-size: clamp(2rem, 3.8vw, 3rem);">
+        Engineering Clarity Through Spatial Craft.
+      </h1>
+      <p style="color: var(--text-secondary); font-size: 1.06rem; max-width: 760px; margin-bottom: 32px;">
+        Founded in New York's Mercer Glassworks, Aether Optics bridges architectural eyewear design with
+        clinical precision optometry. Every frame is milled from aerospace-grade Japanese beta-titanium or
+        plant-based Italian bio-acetate, balanced to feel weightless from morning to midnight.
+      </p>
+      <div class="reviews-grid" style="margin-bottom: 0;">
+        <div class="glass-card" style="padding: 24px;">
+          <h3 style="margin-bottom: 8px;">3D Facial Mapping</h3>
+          <p style="color: var(--text-secondary); font-size: 0.92rem;">
+            Sub-millimeter bridge and temple calibration so your frames never slip or pinch.
+          </p>
+        </div>
+        <div class="glass-card" style="padding: 24px;">
+          <h3 style="margin-bottom: 8px;">1.67 High-Index Optics</h3>
+          <p style="color: var(--text-secondary); font-size: 0.92rem;">
+            Ultra-thin anti-reflective, hydrophobic, and blue-light filtering lenses included as standard.
+          </p>
+        </div>
+        <div class="glass-card" style="padding: 24px;">
+          <h3 style="margin-bottom: 8px;">Lifetime Atelier Care</h3>
+          <p style="color: var(--text-secondary); font-size: 0.92rem;">
+            Complimentary ultrasonic cleaning, nose-pad replacement, and hinge tuning for life.
+          </p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCartDrawer(): string {
+  return `
+    <div class="cart-overlay ${state.cartOpen ? 'open' : ''}" id="cart-overlay">
+      <div class="cart-drawer">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+          <h2 style="font-size: 1.4rem;">Your Bag (${getCartCount()})</h2>
+          <button class="icon-btn" id="close-cart-btn">✕</button>
+        </div>
+        <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;">
+          ${
+            state.cart.length === 0
+              ? `<p style="color: var(--text-secondary); margin-top: 40px; text-align: center;">Your bag is empty.</p>`
+              : state.cart
+                  .map(
+                    (item, idx) => `
+              <div class="glass-card" style="padding: 14px; display: flex; gap: 12px; align-items: center;">
+                <img src="${item.product.image}" alt="${item.product.name}" style="width: 64px; height: 48px; object-fit: cover; border-radius: 10px;" />
+                <div style="flex: 1;">
+                  <div style="font-weight: 600; font-size: 0.95rem;">${item.product.name}</div>
+                  <div style="font-size: 0.78rem; color: var(--text-secondary);">${item.color} · ₹${item.product.price.toLocaleString('en-IN')}</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <button class="icon-btn" style="padding: 4px 10px;" data-qty-minus="${idx}">-</button>
+                  <span>${item.quantity}</span>
+                  <button class="icon-btn" style="padding: 4px 10px;" data-qty-plus="${idx}">+</button>
+                </div>
+              </div>
+            `
+                  )
+                  .join('')
+          }
+        </div>
+        <div style="padding-top: 20px; border-top: 1px solid var(--glass-border);">
+          <div style="display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 700; margin-bottom: 16px;">
+            <span>Subtotal</span>
+            <span>₹${getCartTotal().toLocaleString('en-IN')}</span>
+          </div>
+          <button class="btn-primary" style="width: 100%;" id="checkout-btn">Proceed to Checkout</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function render() {
+  if (state.cleanup3D) {
+    state.cleanup3D();
+    state.cleanup3D = null;
+  }
+
+  let pageContent = '';
+  if (state.route === '#/products') {
+    pageContent = renderProductsPage();
+  } else if (state.route === '#/about') {
+    pageContent = renderAboutPage();
+  } else if (state.route.startsWith('#/product/')) {
+    const id = state.route.replace('#/product/', '');
+    pageContent = renderProductDetailPage(id);
+  } else {
+    pageContent = renderHomePage();
+  }
+
+  const app = document.querySelector<HTMLDivElement>('#app')!;
+  app.innerHTML = `
+    <div class="spatial-bg">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+    </div>
+    ${renderNavbar()}
+    <main class="container">
+      ${pageContent}
+    </main>
+    <footer class="footer">
+      © 2026 ${STORE_CONTACT.brand} · ${STORE_CONTACT.tagline} · ${STORE_CONTACT.address}
+    </footer>
+    ${renderCartDrawer()}
+  `;
+
+  attachEvents();
+
+  // Initialize Three.js 3D Spectacles on Home Page
+  const hero3DContainer = document.getElementById('hero-3d-container');
+  if (hero3DContainer) {
+    state.cleanup3D = initHero3D(hero3DContainer);
+  }
+
+  // Typewriter animation for Hero Heading
+  const typewriterEl = document.getElementById('typewriter-text');
+  if (typewriterEl) {
+    const fullText = 'Precision Optics, Suspended in Light.';
+    let idx = 0;
+    typewriterEl.textContent = '';
+    const typeNext = () => {
+      if (idx <= fullText.length && document.getElementById('typewriter-text') === typewriterEl) {
+        typewriterEl.textContent = fullText.slice(0, idx);
+        idx++;
+        if (idx <= fullText.length) {
+          setTimeout(typeNext, 42);
+        }
+      }
+    };
+    typeNext();
+  }
+}
+
+function attachEvents() {
+  document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
+    state.mobileMenuOpen = !state.mobileMenuOpen;
+    document.getElementById('mobile-nav-drawer')?.classList.toggle('open', state.mobileMenuOpen);
+  });
+
+  document.querySelectorAll('#mobile-nav-drawer .nav-link').forEach((link) => {
+    link.addEventListener('click', () => {
+      state.mobileMenuOpen = false;
+      document.getElementById('mobile-nav-drawer')?.classList.remove('open');
+    });
+  });
+
+  document.getElementById('open-cart-btn')?.addEventListener('click', () => {
+    state.cartOpen = true;
+    render();
+  });
+
+  document.getElementById('close-cart-btn')?.addEventListener('click', () => {
+    state.cartOpen = false;
+    render();
+  });
+
+  document.getElementById('cart-overlay')?.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).id === 'cart-overlay') {
+      state.cartOpen = false;
+      render();
+    }
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-product-id]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-quick-add]')) return;
+      const id = card.getAttribute('data-product-id');
+      if (id) navigate(`#/product/${id}`);
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-quick-add]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute('data-quick-add');
+      const product = PRODUCTS.find((p) => p.id === id);
+      if (product) addToCart(product);
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-category]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.selectedCategory = btn.getAttribute('data-category') || 'All';
+      render();
+    });
+  });
+
+  let selectedColor = '';
+  document.querySelectorAll<HTMLElement>('#detail-swatches .swatch').forEach((sw) => {
+    sw.addEventListener('click', () => {
+      document.querySelectorAll('#detail-swatches .swatch').forEach((s) => s.classList.remove('active'));
+      sw.classList.add('active');
+      selectedColor = sw.getAttribute('data-color') || '';
+    });
+  });
+
+  document.getElementById('detail-add-btn')?.addEventListener('click', (e) => {
+    const id = (e.currentTarget as HTMLElement).getAttribute('data-id');
+    const product = PRODUCTS.find((p) => p.id === id);
+    if (product) addToCart(product, selectedColor || product.colors[0].name);
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-qty-plus]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      updateCartQty(Number(btn.getAttribute('data-qty-plus')), 1);
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-qty-minus]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      updateCartQty(Number(btn.getAttribute('data-qty-minus')), -1);
+    });
+  });
+
+  document.getElementById('checkout-btn')?.addEventListener('click', () => {
+    if (state.cart.length === 0) return;
+    alert('Thank you for your order! Your custom Aether Optics spectacles are being prepared.');
+    state.cart = [];
+    state.cartOpen = false;
+    render();
+  });
+
+  document.getElementById('contact-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const status = document.getElementById('contact-status');
+    if (status) {
+      status.textContent = '✓ Appointment request received. Our Mercer St. optician will confirm shortly.';
+    }
+    (e.target as HTMLFormElement).reset();
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-scroll]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const targetId = link.getAttribute('data-scroll')!;
+      if (state.route !== '#/' && state.route !== '') {
+        navigate('#/');
+        setTimeout(() => document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' }), 80);
+      } else {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+  });
+}
+
+window.addEventListener('hashchange', () => {
+  state.route = window.location.hash || '#/';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  render();
+});
+
+window.addEventListener('scroll', () => {
+  const wrapper = document.getElementById('navbar-wrapper');
+  if (!wrapper) return;
+  wrapper.classList.toggle('detached', window.scrollY > 40);
+});
+
+render();

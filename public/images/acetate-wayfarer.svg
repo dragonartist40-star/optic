@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <defs>
+    <radialGradient id="bg2" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#060913"/>
+    </radialGradient>
+    <linearGradient id="acetate" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="lens2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#bg2)"/>
+  <ellipse cx="300" cy="315" rx="190" ry="18" fill="#000" opacity="0.45"/>
+  <!-- Wayfarer Frames -->
+  <rect x="122" y="135" width="150" height="118" rx="26" fill="url(#lens2)" stroke="url(#acetate)" stroke-width="14"/>
+  <rect x="328" y="135" width="150" height="118" rx="26" fill="url(#lens2)" stroke="url(#acetate)" stroke-width="14"/>
+  <!-- Bridge -->
+  <path d="M272 170 L328 170" stroke="url(#acetate)" stroke-width="14" stroke-linecap="round"/>
+  <!-- Metallic Hinges -->
+  <rect x="116" y="156" width="12" height="6" rx="3" fill="#cbd5e1"/>
+  <rect x="472" y="156" width="12" height="6" rx="3" fill="#cbd5e1"/>
+  <!-- Specular highlights -->
+  <path d="M148 158 L195 158" stroke="#fff" stroke-width="3" stroke-opacity="0.35" stroke-linecap="round"/>
+  <path d="M354 158 L401 158" stroke="#fff" stroke-width="3" stroke-opacity="0.35" stroke-linecap="round"/>
+</svg>
