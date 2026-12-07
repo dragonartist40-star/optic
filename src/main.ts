@@ -1,6 +1,12 @@
 import './style.css';
 import { PRODUCTS, GOOGLE_REVIEWS, STORE_CONTACT, type Product } from './data/products';
-import { initHero3D } from './components/Hero3D';
+import {
+  initHero3D,
+  type Hero3DController,
+  type FrameShape,
+  type FrameFinish,
+  type LensTint,
+} from './components/Hero3D';
 
 interface CartItem {
   product: Product;
@@ -8,13 +14,58 @@ interface CartItem {
   quantity: number;
 }
 
+const EDITORIAL_SLIDES = [
+  {
+    issue: 'Issue 01 · Architectural Optics',
+    stamp: 'Vogue Optical Edit',
+    headline: 'Sculpted Silhouettes Under Warm Studio Light',
+    copy: 'Designed for editorial presence and effortless comfort. Hand-finished eyewear engineered to frame natural expression without visual weight.',
+    image: '/images/editorial-1.jpg',
+    productId: 'lyra-crystal-04',
+    cta: 'Shop Lyra Cat-Eye',
+  },
+  {
+    issue: 'Issue 02 · Silveroid Archive',
+    stamp: 'Atelier Campaign',
+    headline: 'Dual Tones in Brushed Silver & Champagne',
+    copy: 'Precision titanium bridges paired with featherweight high-index optics—crafted for all-day clarity from sunlit avenues to late-night studios.',
+    image: '/images/editorial-2.jpg',
+    productId: 'aether-ti-01',
+    cta: 'Shop Aether Halo',
+  },
+  {
+    issue: 'Issue 03 · Futurist Vision',
+    stamp: 'Spatial Lookbook',
+    headline: 'Zero-Gravity Rimless Geometry',
+    copy: 'Ultra-thin tension-mounted frames weighing just 8.9 grams, delivering uninterrupted peripheral clarity and anti-reflective sheen.',
+    image: '/images/editorial-3.jpg',
+    productId: 'vega-rimless-03',
+    cta: 'Shop Vega Navigator',
+  },
+  {
+    issue: 'Issue 04 · Monochrome Atelier',
+    stamp: 'Studio Monochrome',
+    headline: 'Timeless Contrast, Modern Precision',
+    copy: 'Italian Mazzucchelli bio-acetate milled to clean architectural bevels with custom 5-barrel German hinges.',
+    image: '/images/editorial-4.jpg',
+    productId: 'solis-slate-02',
+    cta: 'Shop Solis Wayfarer',
+  },
+];
+
 const state = {
   route: window.location.hash || '#/',
   selectedCategory: 'All',
   cart: [] as CartItem[],
   cartOpen: false,
   mobileMenuOpen: false,
-  cleanup3D: null as (() => void) | null,
+  editorialSlide: 0,
+  editorialTimer: null as number | null,
+  claritySplit: 56,
+  heroShape: 'round' as FrameShape,
+  heroFinish: 'silver' as FrameFinish,
+  heroTint: 'clear' as LensTint,
+  hero3D: null as Hero3DController | null,
 };
 
 function navigate(hash: string) {
@@ -70,6 +121,7 @@ function renderNavbar(): string {
           <a class="nav-link ${isHome ? 'active' : ''}" href="#/">Home</a>
           <a class="nav-link ${isProducts ? 'active' : ''}" href="#/products">Products</a>
           <a class="nav-link ${isAbout ? 'active' : ''}" href="#/about">About</a>
+          <a class="nav-link" href="#/" data-scroll="lookbook">Lookbook</a>
           <a class="nav-link" href="#/" data-scroll="reviews">Reviews</a>
           <a class="nav-link" href="#/" data-scroll="contact">Contact</a>
         </div>
@@ -86,6 +138,7 @@ function renderNavbar(): string {
       <a class="nav-link ${isHome ? 'active' : ''}" href="#/">Home</a>
       <a class="nav-link ${isProducts ? 'active' : ''}" href="#/products">Products</a>
       <a class="nav-link ${isAbout ? 'active' : ''}" href="#/about">About</a>
+      <a class="nav-link" href="#/" data-scroll="lookbook">Lookbook</a>
       <a class="nav-link" href="#/" data-scroll="reviews">Reviews</a>
       <a class="nav-link" href="#/" data-scroll="contact">Contact</a>
     </div>
@@ -115,6 +168,27 @@ function renderProductCard(product: Product): string {
 }
 
 function renderHomePage(): string {
+  const shapes: { id: FrameShape; label: string }[] = [
+    { id: 'round', label: 'Round' },
+    { id: 'square', label: 'Square' },
+    { id: 'cateye', label: 'Cat-Eye' },
+    { id: 'navigator', label: 'Navigator' },
+  ];
+
+  const finishes: { id: FrameFinish; label: string; hex: string }[] = [
+    { id: 'silver', label: 'Brushed Silver', hex: '#94a3b8' },
+    { id: 'champagne', label: 'Champagne Gold', hex: '#b08d57' },
+    { id: 'obsidian', label: 'Obsidian', hex: '#1e2430' },
+    { id: 'bronze', label: 'Rose Bronze', hex: '#8c5a45' },
+  ];
+
+  const tints: { id: LensTint; label: string }[] = [
+    { id: 'clear', label: 'Clear' },
+    { id: 'bluelight', label: 'Blue-Light' },
+    { id: 'amber', label: 'Amber' },
+    { id: 'smoke', label: 'Smoke' },
+  ];
+
   return `
     <section class="hero-section">
       <div class="hero-text-col">
@@ -123,12 +197,12 @@ function renderHomePage(): string {
         </div>
         <h1 class="hero-title" id="hero-typewriter"><span id="typewriter-text"></span><span class="typewriter-cursor"></span></h1>
         <p class="hero-subtitle">
-          Discover featherweight Japanese beta-titanium and sculpted bio-acetate spectacles.
-          Interact with our 3D spatial frame preview or explore the curated collection below.
+          Customize silhouettes, metallic finishes, and optical lens tints live in 3D space.
+          Featherweight Japanese beta-titanium and Italian bio-acetate crafted for effortless clarity.
         </p>
         <div class="hero-cta">
           <a href="#/products" class="btn-primary">Explore Collection</a>
-          <a href="#/about" class="btn-glass">Our Atelier</a>
+          <a href="#/" class="btn-glass" data-scroll="lookbook">Magazine Lookbook</a>
         </div>
         <div class="hero-stats">
           <div>
@@ -141,12 +215,129 @@ function renderHomePage(): string {
           </div>
           <div>
             <div class="stat-value">1.67</div>
-            <div class="stat-label">High-Index Lenses</div>
+            <div class="stat-label">High-Index Optics</div>
           </div>
         </div>
       </div>
-      <div class="hero-3d-wrap" id="hero-3d-container">
-        <div class="hero-3d-hint">Drag to rotate 3D spectacles</div>
+
+      <div class="hero-3d-col">
+        <div class="hero-3d-wrap" id="hero-3d-container">
+          <div class="hero-3d-hint">Drag to rotate · Customize live below</div>
+        </div>
+        <div class="glass-panel studio-controls">
+          <div class="control-group">
+            <span class="control-label">Silhouette</span>
+            ${shapes
+              .map(
+                (s) => `
+              <button class="chip-btn ${state.heroShape === s.id ? 'active' : ''}" data-shape="${s.id}">${s.label}</button>
+            `
+              )
+              .join('')}
+          </div>
+          <div class="control-group">
+            <span class="control-label">Finish</span>
+            ${finishes
+              .map(
+                (f) => `
+              <button class="finish-dot ${state.heroFinish === f.id ? 'active' : ''}" style="background:${f.hex};" title="${f.label}" data-finish="${f.id}"></button>
+            `
+              )
+              .join('')}
+          </div>
+          <div class="control-group">
+            <span class="control-label">Lens</span>
+            ${tints
+              .map(
+                (t) => `
+              <button class="chip-btn ${state.heroTint === t.id ? 'active' : ''}" data-tint="${t.id}">${t.label}</button>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="editorial-section" id="lookbook">
+      <div class="section-header">
+        <div>
+          <div class="section-eyebrow">Editorial Magazine Lookbook</div>
+          <h2 class="section-title">The 2026 Campaign Photoshoot</h2>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="icon-btn" id="ed-prev" aria-label="Previous Editorial">← Prev</button>
+          <button class="icon-btn" id="ed-next" aria-label="Next Editorial">Next →</button>
+        </div>
+      </div>
+
+      <div class="glass-panel editorial-viewport" id="editorial-viewport">
+        <div class="editorial-track" id="editorial-track" style="transform: translateX(-${state.editorialSlide * 100}%);">
+          ${EDITORIAL_SLIDES.map(
+            (slide) => `
+            <div class="editorial-slide">
+              <div class="editorial-photo-wrap">
+                <span class="magazine-stamp">${slide.stamp}</span>
+                <img src="${slide.image}" alt="${slide.headline}" />
+              </div>
+              <div class="editorial-copy">
+                <div class="editorial-issue">${slide.issue}</div>
+                <h3 class="editorial-headline">${slide.headline}</h3>
+                <p style="color: var(--text-secondary); font-size: 0.96rem; margin-bottom: 24px;">
+                  ${slide.copy}
+                </p>
+                <div>
+                  <a href="#/product/${slide.productId}" class="btn-primary">${slide.cta} →</a>
+                </div>
+              </div>
+            </div>
+          `
+          ).join('')}
+        </div>
+      </div>
+
+      <div class="editorial-controls">
+        <div class="slide-dots">
+          ${EDITORIAL_SLIDES.map(
+            (_, idx) => `
+            <button class="slide-dot ${state.editorialSlide === idx ? 'active' : ''}" data-ed-dot="${idx}" aria-label="Slide ${idx + 1}"></button>
+          `
+          ).join('')}
+        </div>
+        <span style="font-size: 0.82rem; color: var(--text-secondary);">
+          0${state.editorialSlide + 1} / 0${EDITORIAL_SLIDES.length} · Magazine Series
+        </span>
+      </div>
+    </section>
+
+    <section class="glass-panel clarity-section">
+      <div class="clarity-grid">
+        <div>
+          <div class="section-eyebrow">Interactive Optical Lab</div>
+          <h2 class="section-title" style="margin-bottom: 12px;">Experience 1.67 AR Spatial Clarity</h2>
+          <p style="color: var(--text-secondary); margin-bottom: 18px;">
+            Drag the comparison slider across the lens preview to see how our multi-layer anti-reflective
+            coating eliminates glare and sharpens micro-contrast compared to standard uncoated glass.
+          </p>
+          <div style="display: flex; gap: 18px; font-size: 0.88rem; color: var(--text-primary); font-weight: 500;">
+            <span>✓ Zero Ghosting</span>
+            <span>✓ 40% Blue-Light Filter</span>
+            <span>✓ Hydrophobic Seal</span>
+          </div>
+        </div>
+        <div class="clarity-box" id="clarity-box">
+          <div class="clarity-layer clarity-blur">
+            <img src="/images/editorial-1.jpg" alt="Standard uncoated lens view" />
+          </div>
+          <div class="clarity-sharp-wrap" id="clarity-sharp-wrap" style="width: ${state.claritySplit}%;">
+            <div class="clarity-layer" style="width: 100%; min-width: 100%;">
+              <img src="/images/editorial-1.jpg" alt="Aether 1.67 AR optical lens view" id="clarity-sharp-img" />
+            </div>
+          </div>
+          <div class="clarity-handle" id="clarity-handle" style="left: ${state.claritySplit}%;">⇄</div>
+          <span class="clarity-badge-left">Aether 1.67 AR Optics</span>
+          <span class="clarity-badge-right">Standard Uncoated</span>
+        </div>
       </div>
     </section>
 
@@ -183,7 +374,7 @@ function renderHomePage(): string {
             </div>
             <div class="stars" style="margin-bottom: 10px;">★★★★★</div>
             <p style="color: var(--text-secondary); font-size: 0.94rem; margin-bottom: 12px;">"${rev.text}"</p>
-            <div style="font-size: 0.78rem; color: var(--accent-cyan);">Verified Frame: ${rev.verifiedFrame}</div>
+            <div style="font-size: 0.78rem; color: var(--accent-champagne); font-weight: 600;">Verified Frame: ${rev.verifiedFrame}</div>
           </div>
         `
         ).join('')}
@@ -196,7 +387,7 @@ function renderHomePage(): string {
           <div class="section-eyebrow">Visit The Studio</div>
           <h2 class="section-title" style="margin-bottom: 12px;">Book a Spatial Fitting</h2>
           <p style="color: var(--text-secondary); margin-bottom: 24px;">
-            Step into our New York flagship for a 3D facial topography scan and custom lens calibration.
+            Step into our studio for a 3D facial topography scan and custom lens calibration.
           </p>
           <div style="display: grid; gap: 12px;">
             <div class="contact-item">
@@ -325,9 +516,9 @@ function renderAboutPage(): string {
         Engineering Clarity Through Spatial Craft.
       </h1>
       <p style="color: var(--text-secondary); font-size: 1.06rem; max-width: 760px; margin-bottom: 32px;">
-        Founded in New York's Mercer Glassworks, Aether Optics bridges architectural eyewear design with
-        clinical precision optometry. Every frame is milled from aerospace-grade Japanese beta-titanium or
-        plant-based Italian bio-acetate, balanced to feel weightless from morning to midnight.
+        Aether Optics bridges architectural eyewear design with clinical precision optometry. Every frame
+        is milled from aerospace-grade Japanese beta-titanium or plant-based Italian bio-acetate, balanced
+        to feel weightless from morning to midnight.
       </p>
       <div class="reviews-grid" style="margin-bottom: 0;">
         <div class="glass-card" style="padding: 24px;">
@@ -369,7 +560,7 @@ function renderCartDrawer(): string {
                   .map(
                     (item, idx) => `
               <div class="glass-card" style="padding: 14px; display: flex; gap: 12px; align-items: center;">
-                <img src="${item.product.image}" alt="${item.product.name}" style="width: 64px; height: 48px; object-fit: cover; border-radius: 10px;" />
+                <img src="${item.product.image}" alt="${item.product.name}" style="width: 64px; height: 48px; object-fit: cover; border-radius: 6px;" />
                 <div style="flex: 1;">
                   <div style="font-weight: 600; font-size: 0.95rem;">${item.product.name}</div>
                   <div style="font-size: 0.78rem; color: var(--text-secondary);">${item.color} · ₹${item.product.price.toLocaleString('en-IN')}</div>
@@ -397,10 +588,24 @@ function renderCartDrawer(): string {
   `;
 }
 
+function updateEditorialUI() {
+  const track = document.getElementById('editorial-track');
+  if (track) {
+    track.style.transform = `translateX(-${state.editorialSlide * 100}%)`;
+  }
+  document.querySelectorAll<HTMLElement>('[data-ed-dot]').forEach((dot, idx) => {
+    dot.classList.toggle('active', idx === state.editorialSlide);
+  });
+}
+
 function render() {
-  if (state.cleanup3D) {
-    state.cleanup3D();
-    state.cleanup3D = null;
+  if (state.hero3D) {
+    state.hero3D.destroy();
+    state.hero3D = null;
+  }
+  if (state.editorialTimer) {
+    window.clearInterval(state.editorialTimer);
+    state.editorialTimer = null;
   }
 
   let pageContent = '';
@@ -436,7 +641,18 @@ function render() {
   // Initialize Three.js 3D Spectacles on Home Page
   const hero3DContainer = document.getElementById('hero-3d-container');
   if (hero3DContainer) {
-    state.cleanup3D = initHero3D(hero3DContainer);
+    state.hero3D = initHero3D(hero3DContainer);
+    state.hero3D.setShape(state.heroShape);
+    state.hero3D.setFinish(state.heroFinish);
+    state.hero3D.setTint(state.heroTint);
+  }
+
+  // Auto-advance Editorial Lookbook Slider on Home Page
+  if (document.getElementById('editorial-track')) {
+    state.editorialTimer = window.setInterval(() => {
+      state.editorialSlide = (state.editorialSlide + 1) % EDITORIAL_SLIDES.length;
+      updateEditorialUI();
+    }, 5500);
   }
 
   // Typewriter animation for Hero Heading
@@ -450,7 +666,7 @@ function render() {
         typewriterEl.textContent = fullText.slice(0, idx);
         idx++;
         if (idx <= fullText.length) {
-          setTimeout(typeNext, 42);
+          setTimeout(typeNext, 38);
         }
       }
     };
@@ -459,6 +675,90 @@ function render() {
 }
 
 function attachEvents() {
+  // Live 3D Studio Controls
+  document.querySelectorAll<HTMLElement>('[data-shape]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const shape = btn.getAttribute('data-shape') as FrameShape;
+      state.heroShape = shape;
+      state.hero3D?.setShape(shape);
+      document.querySelectorAll('[data-shape]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-finish]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const finish = btn.getAttribute('data-finish') as FrameFinish;
+      state.heroFinish = finish;
+      state.hero3D?.setFinish(finish);
+      document.querySelectorAll('[data-finish]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-tint]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tint = btn.getAttribute('data-tint') as LensTint;
+      state.heroTint = tint;
+      state.hero3D?.setTint(tint);
+      document.querySelectorAll('[data-tint]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  // Editorial Magazine Slider Controls
+  document.getElementById('ed-prev')?.addEventListener('click', () => {
+    state.editorialSlide = (state.editorialSlide - 1 + EDITORIAL_SLIDES.length) % EDITORIAL_SLIDES.length;
+    updateEditorialUI();
+  });
+
+  document.getElementById('ed-next')?.addEventListener('click', () => {
+    state.editorialSlide = (state.editorialSlide + 1) % EDITORIAL_SLIDES.length;
+    updateEditorialUI();
+  });
+
+  document.querySelectorAll<HTMLElement>('[data-ed-dot]').forEach((dot) => {
+    dot.addEventListener('click', () => {
+      state.editorialSlide = Number(dot.getAttribute('data-ed-dot')) || 0;
+      updateEditorialUI();
+    });
+  });
+
+  // Interactive Lens Clarity Before/After Slider
+  const clarityBox = document.getElementById('clarity-box');
+  const claritySharpWrap = document.getElementById('clarity-sharp-wrap');
+  const clarityHandle = document.getElementById('clarity-handle');
+  const claritySharpImg = document.getElementById('clarity-sharp-img');
+
+  if (clarityBox && claritySharpWrap && clarityHandle && claritySharpImg) {
+    const syncImgWidth = () => {
+      claritySharpImg.style.width = `${clarityBox.clientWidth}px`;
+    };
+    syncImgWidth();
+    window.addEventListener('resize', syncImgWidth);
+
+    let draggingClarity = false;
+    const updateSplit = (clientX: number) => {
+      const rect = clarityBox.getBoundingClientRect();
+      const pct = Math.max(8, Math.min(92, ((clientX - rect.left) / rect.width) * 100));
+      state.claritySplit = pct;
+      claritySharpWrap.style.width = `${pct}%`;
+      clarityHandle.style.left = `${pct}%`;
+    };
+
+    clarityBox.addEventListener('pointerdown', (e) => {
+      draggingClarity = true;
+      updateSplit(e.clientX);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (draggingClarity) updateSplit(e.clientX);
+    });
+    window.addEventListener('pointerup', () => {
+      draggingClarity = false;
+    });
+  }
+
+  // Mobile Menu
   document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
     state.mobileMenuOpen = !state.mobileMenuOpen;
     document.getElementById('mobile-nav-drawer')?.classList.toggle('open', state.mobileMenuOpen);
@@ -471,6 +771,7 @@ function attachEvents() {
     });
   });
 
+  // Cart & Products
   document.getElementById('open-cart-btn')?.addEventListener('click', () => {
     state.cartOpen = true;
     render();
@@ -551,7 +852,7 @@ function attachEvents() {
     e.preventDefault();
     const status = document.getElementById('contact-status');
     if (status) {
-      status.textContent = '✓ Appointment request received. Our Mercer St. optician will confirm shortly.';
+      status.textContent = '✓ Appointment request received. Our studio optician will confirm shortly.';
     }
     (e.target as HTMLFormElement).reset();
   });
