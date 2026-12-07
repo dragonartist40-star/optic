@@ -17,36 +17,32 @@ interface CartItem {
 const EDITORIAL_SLIDES = [
   {
     issue: 'Issue 01 · Architectural Optics',
-    stamp: 'Vogue Optical Edit',
     headline: 'Sculpted Silhouettes Under Warm Studio Light',
-    copy: 'Designed for editorial presence and effortless comfort. Hand-finished eyewear engineered to frame natural expression without visual weight.',
+    copy: 'Hand-finished eyewear engineered to frame natural expression with zero visual weight.',
     image: '/images/editorial-1.jpg',
     productId: 'lyra-crystal-04',
     cta: 'Shop Lyra Cat-Eye',
   },
   {
     issue: 'Issue 02 · Silveroid Archive',
-    stamp: 'Atelier Campaign',
     headline: 'Dual Tones in Brushed Silver & Champagne',
-    copy: 'Precision titanium bridges paired with featherweight high-index optics—crafted for all-day clarity from sunlit avenues to late-night studios.',
+    copy: 'Precision titanium bridges paired with featherweight high-index optics for all-day clarity.',
     image: '/images/editorial-2.jpg',
     productId: 'aether-ti-01',
     cta: 'Shop Aether Halo',
   },
   {
     issue: 'Issue 03 · Futurist Vision',
-    stamp: 'Spatial Lookbook',
     headline: 'Zero-Gravity Rimless Geometry',
-    copy: 'Ultra-thin tension-mounted frames weighing just 8.9 grams, delivering uninterrupted peripheral clarity and anti-reflective sheen.',
+    copy: 'Ultra-thin tension-mounted frames weighing just 8.9 grams with anti-reflective sheen.',
     image: '/images/editorial-3.jpg',
     productId: 'vega-rimless-03',
     cta: 'Shop Vega Navigator',
   },
   {
     issue: 'Issue 04 · Monochrome Atelier',
-    stamp: 'Studio Monochrome',
     headline: 'Timeless Contrast, Modern Precision',
-    copy: 'Italian Mazzucchelli bio-acetate milled to clean architectural bevels with custom 5-barrel German hinges.',
+    copy: 'Italian Mazzucchelli bio-acetate milled to clean architectural bevels.',
     image: '/images/editorial-4.jpg',
     productId: 'solis-slate-02',
     cta: 'Shop Solis Wayfarer',
@@ -121,7 +117,7 @@ function renderNavbar(): string {
           <a class="nav-link ${isHome ? 'active' : ''}" href="#/">Home</a>
           <a class="nav-link ${isProducts ? 'active' : ''}" href="#/products">Products</a>
           <a class="nav-link ${isAbout ? 'active' : ''}" href="#/about">About</a>
-          <a class="nav-link" href="#/" data-scroll="lookbook">Lookbook</a>
+          <a class="nav-link" href="#/" data-scroll="studio-3d">3D Studio</a>
           <a class="nav-link" href="#/" data-scroll="reviews">Reviews</a>
           <a class="nav-link" href="#/" data-scroll="contact">Contact</a>
         </div>
@@ -138,7 +134,7 @@ function renderNavbar(): string {
       <a class="nav-link ${isHome ? 'active' : ''}" href="#/">Home</a>
       <a class="nav-link ${isProducts ? 'active' : ''}" href="#/products">Products</a>
       <a class="nav-link ${isAbout ? 'active' : ''}" href="#/about">About</a>
-      <a class="nav-link" href="#/" data-scroll="lookbook">Lookbook</a>
+      <a class="nav-link" href="#/" data-scroll="studio-3d">3D Studio</a>
       <a class="nav-link" href="#/" data-scroll="reviews">Reviews</a>
       <a class="nav-link" href="#/" data-scroll="contact">Contact</a>
     </div>
@@ -147,7 +143,7 @@ function renderNavbar(): string {
 
 function renderProductCard(product: Product): string {
   return `
-    <article class="glass-card product-card" data-product-id="${product.id}">
+    <article class="product-card" data-product-id="${product.id}">
       <div class="product-img-wrap">
         ${product.badge ? `<span class="product-badge">${product.badge}</span>` : ''}
         <img src="${product.image}" alt="${product.name}" loading="lazy" />
@@ -190,20 +186,49 @@ function renderHomePage(): string {
   ];
 
   return `
-    <section class="hero-section">
+    <!-- FIRST VIEW: Magazine Editorial Loop with Centered Middle Text Over Images (No Card) -->
+    <section class="magazine-hero" id="magazine-hero">
+      <div class="magazine-track" id="editorial-track" style="transform: translateX(-${state.editorialSlide * 100}%);">
+        ${EDITORIAL_SLIDES.map(
+          (slide) => `
+          <div class="magazine-slide">
+            <img src="${slide.image}" alt="${slide.headline}" />
+            <div class="magazine-scrim"></div>
+            <div class="magazine-center-overlay">
+              <div class="magazine-issue-tag">${slide.issue}</div>
+              <h1 class="magazine-hero-title">${slide.headline}</h1>
+              <p class="magazine-hero-sub">${slide.copy}</p>
+              <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
+                <a href="#/product/${slide.productId}" class="btn-primary">${slide.cta} →</a>
+                <a href="#/products" class="btn-glass">Explore All Frames</a>
+              </div>
+            </div>
+          </div>
+        `
+        ).join('')}
+      </div>
+      <button class="magazine-nav-arrow magazine-nav-prev" id="ed-prev" aria-label="Previous Slide">←</button>
+      <button class="magazine-nav-arrow magazine-nav-next" id="ed-next" aria-label="Next Slide">→</button>
+      <div class="magazine-dots-bar">
+        ${EDITORIAL_SLIDES.map(
+          (_, idx) => `
+          <button class="slide-dot ${state.editorialSlide === idx ? 'active' : ''}" data-ed-dot="${idx}" aria-label="Slide ${idx + 1}"></button>
+        `
+        ).join('')}
+      </div>
+    </section>
+
+    <!-- Open 3D Spatial Studio (No Card Format) -->
+    <section class="hero-section" id="studio-3d">
       <div class="hero-text-col">
         <div class="hero-pill">
-          <span>●</span> Spatial Eyewear Studio · 2026 Collection
+          <span>●</span> Spatial Eyewear Studio · 3D Configurator
         </div>
-        <h1 class="hero-title" id="hero-typewriter"><span id="typewriter-text"></span><span class="typewriter-cursor"></span></h1>
+        <h2 class="hero-title" id="hero-typewriter"><span id="typewriter-text"></span><span class="typewriter-cursor"></span></h2>
         <p class="hero-subtitle">
           Customize silhouettes, metallic finishes, and optical lens tints live in 3D space.
           Featherweight Japanese beta-titanium and Italian bio-acetate crafted for effortless clarity.
         </p>
-        <div class="hero-cta">
-          <a href="#/products" class="btn-primary">Explore Collection</a>
-          <a href="#/" class="btn-glass" data-scroll="lookbook">Magazine Lookbook</a>
-        </div>
         <div class="hero-stats">
           <div>
             <div class="stat-value">8.9g</div>
@@ -224,7 +249,7 @@ function renderHomePage(): string {
         <div class="hero-3d-wrap" id="hero-3d-container">
           <div class="hero-3d-hint">Drag to rotate · Customize live below</div>
         </div>
-        <div class="glass-panel studio-controls">
+        <div class="studio-controls">
           <div class="control-group">
             <span class="control-label">Silhouette</span>
             ${shapes
@@ -259,58 +284,8 @@ function renderHomePage(): string {
       </div>
     </section>
 
-    <section class="editorial-section" id="lookbook">
-      <div class="section-header">
-        <div>
-          <div class="section-eyebrow">Editorial Magazine Lookbook</div>
-          <h2 class="section-title">The 2026 Campaign Photoshoot</h2>
-        </div>
-        <div style="display: flex; gap: 8px;">
-          <button class="icon-btn" id="ed-prev" aria-label="Previous Editorial">← Prev</button>
-          <button class="icon-btn" id="ed-next" aria-label="Next Editorial">Next →</button>
-        </div>
-      </div>
-
-      <div class="glass-panel editorial-viewport" id="editorial-viewport">
-        <div class="editorial-track" id="editorial-track" style="transform: translateX(-${state.editorialSlide * 100}%);">
-          ${EDITORIAL_SLIDES.map(
-            (slide) => `
-            <div class="editorial-slide">
-              <div class="editorial-photo-wrap">
-                <span class="magazine-stamp">${slide.stamp}</span>
-                <img src="${slide.image}" alt="${slide.headline}" />
-              </div>
-              <div class="editorial-copy">
-                <div class="editorial-issue">${slide.issue}</div>
-                <h3 class="editorial-headline">${slide.headline}</h3>
-                <p style="color: var(--text-secondary); font-size: 0.96rem; margin-bottom: 24px;">
-                  ${slide.copy}
-                </p>
-                <div>
-                  <a href="#/product/${slide.productId}" class="btn-primary">${slide.cta} →</a>
-                </div>
-              </div>
-            </div>
-          `
-          ).join('')}
-        </div>
-      </div>
-
-      <div class="editorial-controls">
-        <div class="slide-dots">
-          ${EDITORIAL_SLIDES.map(
-            (_, idx) => `
-            <button class="slide-dot ${state.editorialSlide === idx ? 'active' : ''}" data-ed-dot="${idx}" aria-label="Slide ${idx + 1}"></button>
-          `
-          ).join('')}
-        </div>
-        <span style="font-size: 0.82rem; color: var(--text-secondary);">
-          0${state.editorialSlide + 1} / 0${EDITORIAL_SLIDES.length} · Magazine Series
-        </span>
-      </div>
-    </section>
-
-    <section class="glass-panel clarity-section">
+    <!-- Interactive Optical Clarity Comparator (Open Layout, No Card) -->
+    <section class="clarity-section">
       <div class="clarity-grid">
         <div>
           <div class="section-eyebrow">Interactive Optical Lab</div>
@@ -319,7 +294,7 @@ function renderHomePage(): string {
             Drag the comparison slider across the lens preview to see how our multi-layer anti-reflective
             coating eliminates glare and sharpens micro-contrast compared to standard uncoated glass.
           </p>
-          <div style="display: flex; gap: 18px; font-size: 0.88rem; color: var(--text-primary); font-weight: 500;">
+          <div style="display: flex; flex-wrap: wrap; gap: 18px; font-size: 0.88rem; color: var(--text-primary); font-weight: 500;">
             <span>✓ Zero Ghosting</span>
             <span>✓ 40% Blue-Light Filter</span>
             <span>✓ Hydrophobic Seal</span>
@@ -341,6 +316,7 @@ function renderHomePage(): string {
       </div>
     </section>
 
+    <!-- Products Section (ONLY Section Using Card Format) -->
     <section id="home-products">
       <div class="section-header">
         <div>
@@ -354,6 +330,7 @@ function renderHomePage(): string {
       </div>
     </section>
 
+    <!-- Google Reviews (Clean Editorial Columns, No Card Format) -->
     <section id="reviews">
       <div class="section-header">
         <div>
@@ -364,7 +341,7 @@ function renderHomePage(): string {
       <div class="reviews-grid">
         ${GOOGLE_REVIEWS.map(
           (rev) => `
-          <div class="glass-card review-card">
+          <div class="review-entry">
             <div class="review-header">
               <div class="review-avatar">${rev.avatarInitials}</div>
               <div>
@@ -372,8 +349,8 @@ function renderHomePage(): string {
                 <div style="font-size: 0.78rem; color: var(--text-secondary);">${rev.date} · Google Review</div>
               </div>
             </div>
-            <div class="stars" style="margin-bottom: 10px;">★★★★★</div>
-            <p style="color: var(--text-secondary); font-size: 0.94rem; margin-bottom: 12px;">"${rev.text}"</p>
+            <div class="stars" style="margin-bottom: 8px;">★★★★★</div>
+            <p style="color: var(--text-secondary); font-size: 0.94rem; margin-bottom: 10px;">"${rev.text}"</p>
             <div style="font-size: 0.78rem; color: var(--accent-champagne); font-weight: 600;">Verified Frame: ${rev.verifiedFrame}</div>
           </div>
         `
@@ -381,15 +358,16 @@ function renderHomePage(): string {
       </div>
     </section>
 
+    <!-- Contact Section (Open Layout, No Card Format) -->
     <section id="contact">
-      <div class="glass-panel contact-panel">
+      <div class="contact-panel">
         <div>
           <div class="section-eyebrow">Visit The Studio</div>
           <h2 class="section-title" style="margin-bottom: 12px;">Book a Spatial Fitting</h2>
-          <p style="color: var(--text-secondary); margin-bottom: 24px;">
+          <p style="color: var(--text-secondary); margin-bottom: 20px;">
             Step into our studio for a 3D facial topography scan and custom lens calibration.
           </p>
-          <div style="display: grid; gap: 12px;">
+          <div>
             <div class="contact-item">
               <span class="contact-label">Address</span>
               <span>${STORE_CONTACT.address}</span>
@@ -398,7 +376,7 @@ function renderHomePage(): string {
               <span class="contact-label">Phone &amp; Concierge</span>
               <span>${STORE_CONTACT.phone} · ${STORE_CONTACT.email}</span>
             </div>
-            <div class="contact-item">
+            <div class="contact-item" style="border-bottom: none;">
               <span class="contact-label">Atelier Hours</span>
               <span>${STORE_CONTACT.hours}</span>
             </div>
@@ -424,7 +402,7 @@ function renderProductsPage(): string {
       : PRODUCTS.filter((p) => p.category === state.selectedCategory);
 
   return `
-    <div class="section-header">
+    <div class="section-header" style="padding-top: 20px;">
       <div>
         <div class="section-eyebrow">Complete Catalog</div>
         <h1 class="section-title">All Optical Frames</h1>
@@ -450,10 +428,10 @@ function renderProductsPage(): string {
 function renderProductDetailPage(productId: string): string {
   const product = PRODUCTS.find((p) => p.id === productId) || PRODUCTS[0];
   return `
-    <div style="margin-bottom: 22px;">
+    <div style="margin-bottom: 22px; padding-top: 16px;">
       <a href="#/products" class="btn-glass" style="padding: 8px 18px; font-size: 0.85rem;">← Back to Products</a>
     </div>
-    <div class="glass-panel detail-grid">
+    <div class="detail-grid">
       <div class="detail-img-box">
         <img src="${product.image}" alt="${product.name}" />
       </div>
@@ -510,32 +488,32 @@ function renderProductDetailPage(productId: string): string {
 
 function renderAboutPage(): string {
   return `
-    <div class="glass-panel" style="padding: 44px; margin-bottom: 40px;">
+    <div style="padding: 36px 0 40px;">
       <div class="section-eyebrow">About Aether Optics</div>
-      <h1 class="hero-title" style="font-size: clamp(2rem, 3.8vw, 3rem);">
+      <h1 class="hero-title" style="font-size: clamp(2rem, 3.8vw, 3rem); max-width: 720px;">
         Engineering Clarity Through Spatial Craft.
       </h1>
-      <p style="color: var(--text-secondary); font-size: 1.06rem; max-width: 760px; margin-bottom: 32px;">
+      <p style="color: var(--text-secondary); font-size: 1.06rem; max-width: 760px; margin-bottom: 36px;">
         Aether Optics bridges architectural eyewear design with clinical precision optometry. Every frame
         is milled from aerospace-grade Japanese beta-titanium or plant-based Italian bio-acetate, balanced
         to feel weightless from morning to midnight.
       </p>
-      <div class="reviews-grid" style="margin-bottom: 0;">
-        <div class="glass-card" style="padding: 24px;">
+      <div class="about-pillars">
+        <div>
           <h3 style="margin-bottom: 8px;">3D Facial Mapping</h3>
-          <p style="color: var(--text-secondary); font-size: 0.92rem;">
+          <p style="color: var(--text-secondary); font-size: 0.94rem;">
             Sub-millimeter bridge and temple calibration so your frames never slip or pinch.
           </p>
         </div>
-        <div class="glass-card" style="padding: 24px;">
+        <div>
           <h3 style="margin-bottom: 8px;">1.67 High-Index Optics</h3>
-          <p style="color: var(--text-secondary); font-size: 0.92rem;">
+          <p style="color: var(--text-secondary); font-size: 0.94rem;">
             Ultra-thin anti-reflective, hydrophobic, and blue-light filtering lenses included as standard.
           </p>
         </div>
-        <div class="glass-card" style="padding: 24px;">
+        <div>
           <h3 style="margin-bottom: 8px;">Lifetime Atelier Care</h3>
-          <p style="color: var(--text-secondary); font-size: 0.92rem;">
+          <p style="color: var(--text-secondary); font-size: 0.94rem;">
             Complimentary ultrasonic cleaning, nose-pad replacement, and hinge tuning for life.
           </p>
         </div>
@@ -559,7 +537,7 @@ function renderCartDrawer(): string {
               : state.cart
                   .map(
                     (item, idx) => `
-              <div class="glass-card" style="padding: 14px; display: flex; gap: 12px; align-items: center;">
+              <div style="padding: 12px 0; border-bottom: 1px solid var(--glass-border); display: flex; gap: 12px; align-items: center;">
                 <img src="${item.product.image}" alt="${item.product.name}" style="width: 64px; height: 48px; object-fit: cover; border-radius: 6px;" />
                 <div style="flex: 1;">
                   <div style="font-weight: 600; font-size: 0.95rem;">${item.product.name}</div>
@@ -638,7 +616,7 @@ function render() {
 
   attachEvents();
 
-  // Initialize Three.js 3D Spectacles on Home Page
+  // Initialize Three.js 3D Spectacles
   const hero3DContainer = document.getElementById('hero-3d-container');
   if (hero3DContainer) {
     state.hero3D = initHero3D(hero3DContainer);
@@ -647,15 +625,24 @@ function render() {
     state.hero3D.setTint(state.heroTint);
   }
 
-  // Auto-advance Editorial Lookbook Slider on Home Page
-  if (document.getElementById('editorial-track')) {
-    state.editorialTimer = window.setInterval(() => {
-      state.editorialSlide = (state.editorialSlide + 1) % EDITORIAL_SLIDES.length;
-      updateEditorialUI();
-    }, 5500);
+  // Continuous smooth auto-loop for Magazine Hero Slider (pauses on hover)
+  const magHero = document.getElementById('magazine-hero');
+  if (magHero) {
+    const startLoop = () => {
+      if (state.editorialTimer) window.clearInterval(state.editorialTimer);
+      state.editorialTimer = window.setInterval(() => {
+        state.editorialSlide = (state.editorialSlide + 1) % EDITORIAL_SLIDES.length;
+        updateEditorialUI();
+      }, 4500);
+    };
+    startLoop();
+    magHero.addEventListener('mouseenter', () => {
+      if (state.editorialTimer) window.clearInterval(state.editorialTimer);
+    });
+    magHero.addEventListener('mouseleave', startLoop);
   }
 
-  // Typewriter animation for Hero Heading
+  // Typewriter animation for 3D Studio Heading
   const typewriterEl = document.getElementById('typewriter-text');
   if (typewriterEl) {
     const fullText = 'Precision Optics, Suspended in Light.';
@@ -706,7 +693,7 @@ function attachEvents() {
     });
   });
 
-  // Editorial Magazine Slider Controls
+  // Magazine Hero Slider Controls
   document.getElementById('ed-prev')?.addEventListener('click', () => {
     state.editorialSlide = (state.editorialSlide - 1 + EDITORIAL_SLIDES.length) % EDITORIAL_SLIDES.length;
     updateEditorialUI();
