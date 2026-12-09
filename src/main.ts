@@ -341,18 +341,16 @@ function renderHomePage(): string {
       <div class="team-row">
         ${TEAM_MODELS.map(
           (m) => `
-          <div class="team-member" data-team-product="${m.productId}">
+          <div class="team-member" data-team-product="${m.productId}" data-team-id="${m.id}">
             <div class="team-popover">
               <img class="team-popover-img" src="${m.frameImage}" alt="${m.frameName}" />
-              <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-champagne); font-weight: 700;">
-                ${m.frameCategory}
-              </div>
-              <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.96rem; margin: 2px 0;">
-                ${m.frameName}
-              </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-                <span style="font-weight: 700; font-size: 0.9rem;">₹${m.price.toLocaleString('en-IN')}</span>
-                <span style="font-size: 0.75rem; color: var(--text-secondary);">Click to view →</span>
+              <div>
+                <div style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-champagne); font-weight: 700;">
+                  ${m.frameCategory}
+                </div>
+                <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.96rem; margin-top: 2px;">
+                  ${m.frameName}
+                </div>
               </div>
             </div>
             <div class="team-portrait-cutout">
@@ -363,6 +361,23 @@ function renderHomePage(): string {
           </div>
         `
         ).join('')}
+      </div>
+
+      <div class="team-inspector-bar" id="team-inspector-bar">
+        <div class="team-inspector-frame">
+          <img class="team-inspector-img" id="inspector-img" src="${TEAM_MODELS[0].frameImage}" alt="${TEAM_MODELS[0].frameName}" />
+          <div>
+            <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-champagne); font-weight: 700;" id="inspector-wearer">
+              Worn by ${TEAM_MODELS[0].name} · ${TEAM_MODELS[0].frameCategory}
+            </div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; font-weight: 700;" id="inspector-frame">
+              ${TEAM_MODELS[0].frameName}
+            </div>
+          </div>
+        </div>
+        <a href="#/product/${TEAM_MODELS[0].productId}" class="btn-glass" id="inspector-link" style="padding: 10px 20px; font-size: 0.88rem;">
+          View Frame Details →
+        </a>
       </div>
     </section>
 
@@ -945,8 +960,25 @@ function render() {
 }
 
 function attachEvents() {
-  // 7-Model Collective click -> Product Detail
+  // 7-Model Collective hover (live wide bar update) & click -> Product Detail
   document.querySelectorAll<HTMLElement>('[data-team-product]').forEach((el) => {
+    el.addEventListener('mouseenter', () => {
+      const teamId = el.getAttribute('data-team-id');
+      const model = TEAM_MODELS.find((m) => m.id === teamId);
+      if (!model) return;
+      const img = document.getElementById('inspector-img') as HTMLImageElement | null;
+      const wearer = document.getElementById('inspector-wearer');
+      const frame = document.getElementById('inspector-frame');
+      const link = document.getElementById('inspector-link') as HTMLAnchorElement | null;
+      if (img) {
+        img.src = model.frameImage;
+        img.alt = model.frameName;
+      }
+      if (wearer) wearer.textContent = `Worn by ${model.name} · ${model.frameCategory}`;
+      if (frame) frame.textContent = model.frameName;
+      if (link) link.href = `#/product/${model.productId}`;
+    });
+
     el.addEventListener('click', () => {
       const id = el.getAttribute('data-team-product');
       if (id) navigate(`#/product/${id}`);
