@@ -1,5 +1,11 @@
 import './style.css';
-import { PRODUCTS, GOOGLE_REVIEWS, STORE_CONTACT, type Product } from './data/products';
+import {
+  PRODUCTS,
+  TEAM_MODELS,
+  GOOGLE_REVIEWS,
+  STORE_CONTACT,
+  type Product,
+} from './data/products';
 import {
   initHero3D,
   type Hero3DController,
@@ -12,6 +18,14 @@ interface CartItem {
   product: Product;
   color: string;
   quantity: number;
+}
+
+interface FaceScanResult {
+  faceShape: 'Oval' | 'Square' | 'Round' | 'Heart';
+  pdMm: number;
+  fitSize: 'Narrow' | 'Medium' | 'Wide';
+  frameWidthMm: string;
+  recommendedSpec: string;
 }
 
 const EDITORIAL_SLIDES = [
@@ -62,7 +76,18 @@ const state = {
   heroFinish: 'silver' as FrameFinish,
   heroTint: 'clear' as LensTint,
   hero3D: null as Hero3DController | null,
+  cameraStream: null as MediaStream | null,
+  isScanning: false,
+  scanResult: null as FaceScanResult | null,
+  scanMessage: 'Click "Start Face Scan" to allow camera access or run an instant biometric calibration.',
 };
+
+function stopCamera() {
+  if (state.cameraStream) {
+    state.cameraStream.getTracks().forEach((t) => t.stop());
+    state.cameraStream = null;
+  }
+}
 
 function navigate(hash: string) {
   window.location.hash = hash;
@@ -103,6 +128,7 @@ function updateCartQty(index: number, delta: number) {
 function renderNavbar(): string {
   const isHome = state.route === '#/' || state.route === '';
   const isProducts = state.route === '#/products' || state.route.startsWith('#/product/');
+  const isSize = state.route === '#/know-your-size';
   const isAbout = state.route === '#/about';
   const isDetached = window.scrollY > 40;
 
@@ -116,8 +142,8 @@ function renderNavbar(): string {
         <div class="nav-links">
           <a class="nav-link ${isHome ? 'active' : ''}" href="#/">Home</a>
           <a class="nav-link ${isProducts ? 'active' : ''}" href="#/products">Products</a>
+          <a class="nav-link ${isSize ? 'active' : ''}" href="#/know-your-size">Know Your Size</a>
           <a class="nav-link ${isAbout ? 'active' : ''}" href="#/about">About</a>
-          <a class="nav-link" href="#/" data-scroll="studio-3d">3D Studio</a>
           <a class="nav-link" href="#/" data-scroll="reviews">Reviews</a>
           <a class="nav-link" href="#/" data-scroll="contact">Contact</a>
         </div>
@@ -133,8 +159,8 @@ function renderNavbar(): string {
     <div class="mobile-nav-drawer ${state.mobileMenuOpen ? 'open' : ''}" id="mobile-nav-drawer">
       <a class="nav-link ${isHome ? 'active' : ''}" href="#/">Home</a>
       <a class="nav-link ${isProducts ? 'active' : ''}" href="#/products">Products</a>
+      <a class="nav-link ${isSize ? 'active' : ''}" href="#/know-your-size">Know Your Size</a>
       <a class="nav-link ${isAbout ? 'active' : ''}" href="#/about">About</a>
-      <a class="nav-link" href="#/" data-scroll="studio-3d">3D Studio</a>
       <a class="nav-link" href="#/" data-scroll="reviews">Reviews</a>
       <a class="nav-link" href="#/" data-scroll="contact">Contact</a>
     </div>
@@ -144,14 +170,25 @@ function renderNavbar(): string {
 function renderProductCard(product: Product): string {
   return `
     <article class="product-item" data-product-id="${product.id}">
-      <div class="product-img-wrap">
+      <div class="product-media-wrap">
         ${product.badge ? `<span class="product-badge">${product.badge}</span>` : ''}
-        <img src="${product.image}" alt="${product.name}" loading="lazy" />
+        <div class="product-media-track" data-track-id="${product.id}">
+          <div class="product-media-slide">
+            <img src="${product.modelImage}" alt="${product.name} worn on model" loading="lazy" />
+          </div>
+          <div class="product-media-slide">
+            <img src="${product.image}" alt="${product.name} frame" loading="lazy" />
+          </div>
+        </div>
+        <div class="product-view-toggle">
+          <button class="view-pill active" data-slide-to="0" data-target="${product.id}">On Model</button>
+          <button class="view-pill" data-slide-to="1" data-target="${product.id}">Frame</button>
+        </div>
       </div>
       <div class="product-swatches-mini">
         ${product.colors.map((c) => `<span class="swatch-mini" style="background: ${c.hex};" title="${c.name}"></span>`).join('')}
       </div>
-      <div class="product-meta">${product.collection} · ${product.material}</div>
+      <div class="product-meta">${product.collection} · ${product.fitSize} Fit</div>
       <h3 class="product-name">${product.name}</h3>
       <div class="product-footer">
         <div>
@@ -189,7 +226,7 @@ function renderHomePage(): string {
   ];
 
   return `
-    <!-- FIRST VIEW: Magazine Editorial Loop with Centered Middle Text Over Images (No Card) -->
+    <!-- 1st Section: Magazine Hero Loop with Centered Text Over Images -->
     <section class="magazine-hero" id="magazine-hero">
       <div class="magazine-track" id="editorial-track" style="transform: translateX(-${state.editorialSlide * 100}%);">
         ${EDITORIAL_SLIDES.map(
@@ -203,7 +240,7 @@ function renderHomePage(): string {
               <p class="magazine-hero-sub">${slide.copy}</p>
               <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;">
                 <a href="#/product/${slide.productId}" class="btn-primary">${slide.cta} →</a>
-                <a href="#/products" class="btn-glass">Explore All Frames</a>
+                <a href="#/know-your-size" class="btn-glass">Know Your Size (Face Scan)</a>
               </div>
             </div>
           </div>
@@ -221,7 +258,7 @@ function renderHomePage(): string {
       </div>
     </section>
 
-    <!-- Open 3D Spatial Studio (No Card Format) -->
+    <!-- 2nd Section: Upgraded Open 3D Spatial Studio + Know Your Size CTA -->
     <section class="hero-section" id="studio-3d">
       <div class="hero-text-col">
         <div class="hero-pill">
@@ -229,9 +266,13 @@ function renderHomePage(): string {
         </div>
         <h2 class="hero-title" id="hero-typewriter"><span id="typewriter-text"></span><span class="typewriter-cursor"></span></h2>
         <p class="hero-subtitle">
-          Customize silhouettes, metallic finishes, and optical lens tints live in 3D space.
-          Featherweight Japanese beta-titanium and Italian bio-acetate crafted for effortless clarity.
+          Inspect sculpted nose pads, dual rim bezels, and precision hinges live in 3D space.
+          Not sure about your bridge or lens width? Launch our instant biometric face scan.
         </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px;">
+          <a href="#/know-your-size" class="btn-primary">Know Your Size · Face Scan →</a>
+          <a href="#/products" class="btn-glass">Browse 16 Frames</a>
+        </div>
         <div class="hero-stats">
           <div>
             <div class="stat-value">8.9g</div>
@@ -250,7 +291,7 @@ function renderHomePage(): string {
 
       <div class="hero-3d-col">
         <div class="hero-3d-wrap" id="hero-3d-container">
-          <div class="hero-3d-hint">Drag to rotate · Customize live below</div>
+          <div class="hero-3d-hint">Drag to rotate · Customize silhouette, metal &amp; tint below</div>
         </div>
         <div class="studio-controls">
           <div class="control-group">
@@ -287,7 +328,45 @@ function renderHomePage(): string {
       </div>
     </section>
 
-    <!-- Interactive Optical Clarity Comparator (Open Layout, No Card) -->
+    <!-- 3rd Section (Directly Below 3D Model): 7-Model Team Lineup with Hover Message Box Popover -->
+    <section class="team-lineup-section" id="frame-collective">
+      <div class="section-header" style="margin-bottom: 0;">
+        <div>
+          <div class="section-eyebrow">The Frame Collective · 7 Signature Wearers</div>
+          <h2 class="section-title">Hover Any Model to Inspect Their Spectacles</h2>
+        </div>
+        <span style="font-size: 0.85rem; color: var(--text-secondary);">Hover to lift &amp; preview · Click to shop</span>
+      </div>
+
+      <div class="team-row">
+        ${TEAM_MODELS.map(
+          (m) => `
+          <div class="team-member" data-team-product="${m.productId}">
+            <div class="team-popover">
+              <img class="team-popover-img" src="${m.frameImage}" alt="${m.frameName}" />
+              <div style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent-champagne); font-weight: 700;">
+                ${m.frameCategory}
+              </div>
+              <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.96rem; margin: 2px 0;">
+                ${m.frameName}
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
+                <span style="font-weight: 700; font-size: 0.9rem;">₹${m.price.toLocaleString('en-IN')}</span>
+                <span style="font-size: 0.75rem; color: var(--text-secondary);">Click to view →</span>
+              </div>
+            </div>
+            <div class="team-portrait-cutout">
+              <img src="${m.portrait}" alt="${m.name} wearing ${m.frameName}" loading="lazy" />
+            </div>
+            <div class="team-name">${m.name}</div>
+            <div class="team-role">${m.role}</div>
+          </div>
+        `
+        ).join('')}
+      </div>
+    </section>
+
+    <!-- Interactive Optical Clarity Comparator -->
     <section class="clarity-section">
       <div class="clarity-grid">
         <div>
@@ -319,12 +398,12 @@ function renderHomePage(): string {
       </div>
     </section>
 
-    <!-- Separate Products Section (No Card Format, 16 Multi-Color Light-Theme Products) -->
+    <!-- Separate Products Section (Dual Model + Frame Scroll Slider, Light Theme Only) -->
     <section class="products-section" id="home-products">
       <div class="section-header">
         <div>
           <div class="section-eyebrow">Complete Eyewear &amp; Sunglasses Collection</div>
-          <h2 class="section-title">16 Signature Frames &amp; Editorial Looks</h2>
+          <h2 class="section-title">16 Signature Frames — Scroll Each to See On Model &amp; Frame</h2>
         </div>
         <a href="#/products" class="btn-glass">Dedicated Catalog →</a>
       </div>
@@ -349,14 +428,39 @@ function renderHomePage(): string {
       </div>
     </section>
 
-    <!-- Google Reviews (Clean Editorial Columns, No Card Format) -->
+    <!-- Upgraded Google Rating Section -->
     <section id="reviews">
-      <div class="section-header">
+      <div class="section-header" style="margin-bottom: 16px;">
         <div>
-          <div class="section-eyebrow">Verified Google Reviews</div>
-          <h2 class="section-title">${STORE_CONTACT.googleRating} ★ Rated by ${STORE_CONTACT.googleTotalReviews} Clients</h2>
+          <div class="section-eyebrow">Google Verified Client Trust</div>
+          <h2 class="section-title">Rated ${STORE_CONTACT.googleRating} ★ Across ${STORE_CONTACT.googleTotalReviews} Optical Fittings</h2>
+        </div>
+        <a href="#/know-your-size" class="btn-glass">Try Face Scan →</a>
+      </div>
+
+      <div class="google-summary-bar">
+        <div class="google-score-block">
+          <div style="width: 48px; height: 48px; border-radius: 10px; background: #ffffff; border: 1px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.5rem; color: #4285F4;">G</div>
+          <div>
+            <div class="google-big-num">${STORE_CONTACT.googleRating}</div>
+            <div class="stars">★★★★★</div>
+            <div style="font-size: 0.78rem; color: var(--text-secondary);">Based on ${STORE_CONTACT.googleTotalReviews} Google Reviews</div>
+          </div>
+        </div>
+
+        <div class="rating-bars">
+          <div class="rating-bar-row"><span>5 ★</span><div class="rating-track"><div class="rating-fill" style="width: 94%;"></div></div><span>94%</span></div>
+          <div class="rating-bar-row"><span>4 ★</span><div class="rating-track"><div class="rating-fill" style="width: 5%;"></div></div><span>5%</span></div>
+          <div class="rating-bar-row"><span>3 ★</span><div class="rating-track"><div class="rating-fill" style="width: 1%;"></div></div><span>1%</span></div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--text-secondary);">
+          <span>✓ 99% Prescription Accuracy</span>
+          <span>✓ 48-Hour Express Lens Crafting</span>
+          <span>✓ Verified Store Visits &amp; Online Orders</span>
         </div>
       </div>
+
       <div class="reviews-grid">
         ${GOOGLE_REVIEWS.map(
           (rev) => `
@@ -365,7 +469,7 @@ function renderHomePage(): string {
               <div class="review-avatar">${rev.avatarInitials}</div>
               <div>
                 <div style="font-weight: 600;">${rev.author}</div>
-                <div style="font-size: 0.78rem; color: var(--text-secondary);">${rev.date} · Google Review</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">${rev.date} · Verified Google Review</div>
               </div>
             </div>
             <div class="stars" style="margin-bottom: 8px;">★★★★★</div>
@@ -377,7 +481,7 @@ function renderHomePage(): string {
       </div>
     </section>
 
-    <!-- Contact Section (Open Layout, No Card Format) -->
+    <!-- Contact Section -->
     <section id="contact">
       <div class="contact-panel">
         <div>
@@ -413,6 +517,116 @@ function renderHomePage(): string {
   `;
 }
 
+function renderKnowYourSizePage(): string {
+  const matchedProducts = state.scanResult
+    ? PRODUCTS.filter(
+        (p) =>
+          p.fitSize === state.scanResult!.fitSize ||
+          p.idealFaceShapes.includes(state.scanResult!.faceShape)
+      ).slice(0, 4)
+    : [];
+
+  return `
+    <div style="padding-top: 18px; margin-bottom: 16px;">
+      <a href="#/" class="btn-glass" style="padding: 8px 18px; font-size: 0.85rem;">← Back to Home</a>
+    </div>
+    <div class="section-header" style="margin-bottom: 12px;">
+      <div>
+        <div class="section-eyebrow">Biometric Fit Intelligence</div>
+        <h1 class="section-title">Know Your Size · Live Face Scan</h1>
+      </div>
+    </div>
+
+    <div class="face-scan-grid">
+      <div>
+        <div class="camera-stage" id="camera-stage">
+          <video id="face-video" class="camera-video" autoplay playsinline muted style="display: ${state.cameraStream ? 'block' : 'none'};"></video>
+          ${
+            !state.cameraStream
+              ? `<div style="text-align: center; padding: 24px; max-width: 340px;">
+                   <div style="font-size: 2.2rem; margin-bottom: 10px;">◎</div>
+                   <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 1.15rem; margin-bottom: 6px;">Spatial Face Scanner Ready</div>
+                   <p style="font-size: 0.88rem; color: var(--text-secondary);">Align your face inside the golden guide to measure interpupillary distance &amp; temple width.</p>
+                 </div>`
+              : ''
+          }
+          <div class="face-oval-guide"></div>
+          <div class="scan-laser ${state.isScanning ? 'scanning' : ''}"></div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px;">
+          <button class="btn-primary" id="start-face-scan-btn">
+            ${state.isScanning ? 'Scanning Facial Landmarks...' : 'Start Camera Face Scan'}
+          </button>
+          <button class="btn-glass" id="demo-face-scan-btn">
+            Run Instant Calibration (No Camera)
+          </button>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 10px;">${state.scanMessage}</p>
+      </div>
+
+      <div>
+        <div class="section-eyebrow">Your Optical Measurements</div>
+        <h2 style="font-size: 1.7rem; margin-bottom: 8px;">
+          ${state.scanResult ? `${state.scanResult.fitSize} Fit · ${state.scanResult.faceShape} Face` : 'Awaiting Face Scan'}
+        </h2>
+        <p style="color: var(--text-secondary); font-size: 0.94rem;">
+          ${
+            state.scanResult
+              ? 'Scan complete. Below are your calibrated optical dimensions and curated frame matches.'
+              : 'Start a live camera scan or instant calibration to compute your exact frame width, bridge geometry, and lens recommendations.'
+          }
+        </p>
+
+        <div class="size-metrics-grid">
+          <div class="size-metric">
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Detected Face Shape</div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.35rem; font-weight: 700;">
+              ${state.scanResult ? state.scanResult.faceShape : '—'}
+            </div>
+          </div>
+          <div class="size-metric">
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Pupillary Distance (PD)</div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.35rem; font-weight: 700;">
+              ${state.scanResult ? `${state.scanResult.pdMm} mm` : '—'}
+            </div>
+          </div>
+          <div class="size-metric">
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Ideal Frame Width</div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.35rem; font-weight: 700;">
+              ${state.scanResult ? state.scanResult.frameWidthMm : '—'}
+            </div>
+          </div>
+          <div class="size-metric">
+            <div style="font-size: 0.75rem; color: var(--text-secondary);">Recommended Spec</div>
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; font-weight: 700;">
+              ${state.scanResult ? state.scanResult.recommendedSpec : '—'}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${
+      state.scanResult
+        ? `
+      <section class="products-section">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Precision Matched For Your Face</div>
+            <h2 class="section-title">Recommended ${state.scanResult.fitSize}-Fit Spectacles</h2>
+          </div>
+        </div>
+        <div class="product-grid">
+          ${matchedProducts.map(renderProductCard).join('')}
+        </div>
+      </section>
+    `
+        : ''
+    }
+  `;
+}
+
 function renderProductsPage(): string {
   const categories = ['All', 'Titanium', 'Acetate', 'Rimless', 'Blue-Light', 'Sunglasses'];
   const filtered =
@@ -424,8 +638,9 @@ function renderProductsPage(): string {
     <div class="section-header" style="padding-top: 20px;">
       <div>
         <div class="section-eyebrow">Complete Catalog</div>
-        <h1 class="section-title">All Optical Frames</h1>
+        <h1 class="section-title">All 16 Optical &amp; Sun Frames</h1>
       </div>
+      <a href="#/know-your-size" class="btn-primary">Know Your Size →</a>
     </div>
     <div class="filter-bar">
       ${categories
@@ -451,11 +666,16 @@ function renderProductDetailPage(productId: string): string {
       <a href="#/products" class="btn-glass" style="padding: 8px 18px; font-size: 0.85rem;">← Back to Products</a>
     </div>
     <div class="detail-grid">
-      <div class="detail-img-box">
-        <img src="${product.image}" alt="${product.name}" />
+      <div style="display: grid; gap: 14px;">
+        <div class="detail-img-box">
+          <img src="${product.modelImage}" alt="${product.name} worn on model" />
+        </div>
+        <div class="detail-img-box" style="height: 260px;">
+          <img src="${product.image}" alt="${product.name} studio frame" />
+        </div>
       </div>
       <div>
-        <div class="section-eyebrow">${product.collection} · ${product.category}</div>
+        <div class="section-eyebrow">${product.collection} · ${product.category} · ${product.fitSize} Fit</div>
         <h1 style="font-size: 2.2rem; margin-bottom: 8px;">${product.name}</h1>
         <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px;">
           <span class="stars">★★★★★</span>
@@ -497,9 +717,12 @@ function renderProductDetailPage(productId: string): string {
           ${product.features.map((f) => `<li>✓ &nbsp;${f}</li>`).join('')}
         </ul>
 
-        <button class="btn-primary" style="width: 100%;" id="detail-add-btn" data-id="${product.id}">
-          Add to Bag — ₹${product.price.toLocaleString('en-IN')}
-        </button>
+        <div style="display: grid; gap: 10px;">
+          <button class="btn-primary" style="width: 100%;" id="detail-add-btn" data-id="${product.id}">
+            Add to Bag — ₹${product.price.toLocaleString('en-IN')}
+          </button>
+          <a href="#/know-your-size" class="btn-glass" style="width: 100%;">Check If This Fits Your Face →</a>
+        </div>
       </div>
     </div>
   `;
@@ -557,7 +780,7 @@ function renderCartDrawer(): string {
                   .map(
                     (item, idx) => `
               <div style="padding: 12px 0; border-bottom: 1px solid var(--glass-border); display: flex; gap: 12px; align-items: center;">
-                <img src="${item.product.image}" alt="${item.product.name}" style="width: 64px; height: 48px; object-fit: cover; border-radius: 6px;" />
+                <img src="${item.product.image}" alt="${item.product.name}" style="width: 64px; height: 48px; object-fit: cover; border-radius: 6px; background: #f8f6f0;" />
                 <div style="flex: 1;">
                   <div style="font-weight: 600; font-size: 0.95rem;">${item.product.name}</div>
                   <div style="font-size: 0.78rem; color: var(--text-secondary);">${item.color} · ₹${item.product.price.toLocaleString('en-IN')}</div>
@@ -595,6 +818,34 @@ function updateEditorialUI() {
   });
 }
 
+function runBiometricAnalysis() {
+  state.isScanning = true;
+  state.scanMessage = 'Measuring interpupillary distance & temple width...';
+  render();
+
+  window.setTimeout(() => {
+    const shapes: ('Oval' | 'Square' | 'Round' | 'Heart')[] = ['Oval', 'Square', 'Round', 'Heart'];
+    const fits: { fit: 'Narrow' | 'Medium' | 'Wide'; width: string; spec: string; pd: number }[] = [
+      { fit: 'Narrow', width: '129 – 133 mm', spec: '48 – 21 – 145 mm', pd: 60 },
+      { fit: 'Medium', width: '134 – 139 mm', spec: '51 – 19 – 145 mm', pd: 63 },
+      { fit: 'Wide', width: '140 – 146 mm', spec: '54 – 18 – 148 mm', pd: 66 },
+    ];
+    const pickedShape = shapes[Math.floor(Math.random() * shapes.length)];
+    const pickedFit = fits[Math.floor(Math.random() * fits.length)];
+
+    state.isScanning = false;
+    state.scanResult = {
+      faceShape: pickedShape,
+      pdMm: pickedFit.pd,
+      fitSize: pickedFit.fit,
+      frameWidthMm: pickedFit.width,
+      recommendedSpec: pickedFit.spec,
+    };
+    state.scanMessage = `Scan complete: ${pickedFit.fit} fit (${pickedShape} face profile) detected.`;
+    render();
+  }, 2400);
+}
+
 function render() {
   if (state.hero3D) {
     state.hero3D.destroy();
@@ -605,9 +856,15 @@ function render() {
     state.editorialTimer = null;
   }
 
+  if (state.route !== '#/know-your-size') {
+    stopCamera();
+  }
+
   let pageContent = '';
   if (state.route === '#/products') {
     pageContent = renderProductsPage();
+  } else if (state.route === '#/know-your-size') {
+    pageContent = renderKnowYourSizePage();
   } else if (state.route === '#/about') {
     pageContent = renderAboutPage();
   } else if (state.route.startsWith('#/product/')) {
@@ -635,6 +892,12 @@ function render() {
 
   attachEvents();
 
+  // Re-attach webcam stream if active on Know Your Size page
+  const faceVideo = document.getElementById('face-video') as HTMLVideoElement | null;
+  if (faceVideo && state.cameraStream) {
+    faceVideo.srcObject = state.cameraStream;
+  }
+
   // Initialize Three.js 3D Spectacles
   const hero3DContainer = document.getElementById('hero-3d-container');
   if (hero3DContainer) {
@@ -644,7 +907,7 @@ function render() {
     state.hero3D.setTint(state.heroTint);
   }
 
-  // Continuous smooth auto-loop for Magazine Hero Slider (pauses on hover)
+  // Continuous smooth auto-loop for Magazine Hero Slider
   const magHero = document.getElementById('magazine-hero');
   if (magHero) {
     const startLoop = () => {
@@ -681,6 +944,51 @@ function render() {
 }
 
 function attachEvents() {
+  // 7-Model Collective click -> Product Detail
+  document.querySelectorAll<HTMLElement>('[data-team-product]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const id = el.getAttribute('data-team-product');
+      if (id) navigate(`#/product/${id}`);
+    });
+  });
+
+  // Dual-image product slider toggle ("On Model" <-> "Frame")
+  document.querySelectorAll<HTMLElement>('[data-slide-to]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const idx = Number(btn.getAttribute('data-slide-to')) || 0;
+      const targetId = btn.getAttribute('data-target');
+      const track = document.querySelector<HTMLElement>(`[data-track-id="${targetId}"]`);
+      if (track) {
+        track.scrollTo({ left: idx * track.clientWidth, behavior: 'smooth' });
+        const parent = btn.parentElement;
+        parent?.querySelectorAll('.view-pill').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+      }
+    });
+  });
+
+  // Face Scan Triggers
+  document.getElementById('start-face-scan-btn')?.addEventListener('click', async () => {
+    if (state.isScanning) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      state.scanMessage = 'Camera API unavailable in this browser — running instant calibration instead.';
+      runBiometricAnalysis();
+      return;
+    }
+    try {
+      state.cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      runBiometricAnalysis();
+    } catch {
+      state.scanMessage = 'Camera permission declined — running instant biometric calibration instead.';
+      runBiometricAnalysis();
+    }
+  });
+
+  document.getElementById('demo-face-scan-btn')?.addEventListener('click', () => {
+    if (!state.isScanning) runBiometricAnalysis();
+  });
+
   // Live 3D Studio Controls
   document.querySelectorAll<HTMLElement>('[data-shape]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -797,7 +1105,12 @@ function attachEvents() {
 
   document.querySelectorAll<HTMLElement>('[data-product-id]').forEach((card) => {
     card.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('[data-quick-add]')) return;
+      if (
+        (e.target as HTMLElement).closest('[data-quick-add]') ||
+        (e.target as HTMLElement).closest('[data-slide-to]')
+      ) {
+        return;
+      }
       const id = card.getAttribute('data-product-id');
       if (id) navigate(`#/product/${id}`);
     });

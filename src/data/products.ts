@@ -6,6 +6,9 @@ export interface Product {
   price: number;
   originalPrice?: number;
   image: string;
+  modelImage: string;
+  fitSize: 'Narrow' | 'Medium' | 'Wide';
+  idealFaceShapes: ('Oval' | 'Square' | 'Round' | 'Heart')[];
   badge?: string;
   rating: number;
   reviewCount: number;
@@ -19,6 +22,18 @@ export interface Product {
   };
   colors: { name: string; hex: string }[];
   features: string[];
+}
+
+export interface TeamModel {
+  id: string;
+  name: string;
+  role: string;
+  portrait: string;
+  frameName: string;
+  frameImage: string;
+  frameCategory: string;
+  price: number;
+  productId: string;
 }
 
 export interface GoogleReview {
@@ -40,6 +55,9 @@ export const PRODUCTS: Product[] = [
     price: 8490,
     originalPrice: 9990,
     image: '/images/titanium-round.svg',
+    modelImage: '/images/model-5.jpg',
+    fitSize: 'Narrow',
+    idealFaceShapes: ['Square', 'Heart'],
     badge: 'Bestseller',
     rating: 4.9,
     reviewCount: 142,
@@ -60,6 +78,9 @@ export const PRODUCTS: Product[] = [
     category: 'Acetate',
     price: 7290,
     image: '/images/acetate-wayfarer.svg',
+    modelImage: '/images/model-7.jpg',
+    fitSize: 'Medium',
+    idealFaceShapes: ['Round', 'Oval'],
     badge: 'New Arrival',
     rating: 4.8,
     reviewCount: 98,
@@ -80,6 +101,9 @@ export const PRODUCTS: Product[] = [
     category: 'Rimless',
     price: 10490,
     image: '/images/rimless-aviator.svg',
+    modelImage: '/images/model-2.jpg',
+    fitSize: 'Wide',
+    idealFaceShapes: ['Oval', 'Square', 'Heart'],
     badge: 'Atelier Pick',
     rating: 5.0,
     reviewCount: 76,
@@ -101,6 +125,9 @@ export const PRODUCTS: Product[] = [
     price: 7990,
     originalPrice: 9290,
     image: '/images/cat-eye-crystal.svg',
+    modelImage: '/images/model-8.jpg',
+    fitSize: 'Medium',
+    idealFaceShapes: ['Round', 'Square', 'Heart'],
     badge: 'Limited',
     rating: 4.9,
     reviewCount: 114,
@@ -120,7 +147,10 @@ export const PRODUCTS: Product[] = [
     collection: 'Runway Series',
     category: 'Acetate',
     price: 9490,
-    image: '/images/model-1.jpg',
+    image: '/images/frame-amber.svg',
+    modelImage: '/images/model-1.jpg',
+    fitSize: 'Medium',
+    idealFaceShapes: ['Oval', 'Square'],
     badge: 'As Seen On Model',
     rating: 4.9,
     reviewCount: 88,
@@ -141,6 +171,9 @@ export const PRODUCTS: Product[] = [
     category: 'Acetate',
     price: 7490,
     image: '/images/frame-emerald.svg',
+    modelImage: '/images/model-6.jpg',
+    fitSize: 'Medium',
+    idealFaceShapes: ['Round', 'Oval'],
     rating: 4.8,
     reviewCount: 64,
     description: 'Deep botanical emerald square frames accented with brushed champagne temple cores.',
@@ -160,6 +193,9 @@ export const PRODUCTS: Product[] = [
     category: 'Blue-Light',
     price: 6990,
     image: '/images/frame-amber.svg',
+    modelImage: '/images/editorial-1.jpg',
+    fitSize: 'Narrow',
+    idealFaceShapes: ['Square', 'Heart', 'Oval'],
     rating: 4.7,
     reviewCount: 53,
     description: 'Warm amber-gold round frames paired with subtle sun-kissed blue-light filtering optics.',
@@ -178,7 +214,10 @@ export const PRODUCTS: Product[] = [
     collection: 'Studio Portraits',
     category: 'Titanium',
     price: 8890,
-    image: '/images/model-2.jpg',
+    image: '/images/titanium-round.svg',
+    modelImage: '/images/model-2.jpg',
+    fitSize: 'Medium',
+    idealFaceShapes: ['Oval', 'Round', 'Square'],
     badge: 'Model Favorite',
     rating: 4.9,
     reviewCount: 79,
@@ -199,6 +238,9 @@ export const PRODUCTS: Product[] = [
     category: 'Titanium',
     price: 9190,
     image: '/images/frame-cobalt.svg',
+    modelImage: '/images/model-5.jpg',
+    fitSize: 'Narrow',
+    idealFaceShapes: ['Round', 'Oval', 'Heart'],
     badge: 'Geometric',
     rating: 4.9,
     reviewCount: 47,
@@ -219,6 +261,9 @@ export const PRODUCTS: Product[] = [
     category: 'Acetate',
     price: 7890,
     image: '/images/frame-rose.svg',
+    modelImage: '/images/model-8.jpg',
+    fitSize: 'Medium',
+    idealFaceShapes: ['Round', 'Square'],
     rating: 4.8,
     reviewCount: 61,
     description: 'Bold berry-rose sculpted cat-eye optical frames with gleaming champagne hinges.',
@@ -239,6 +284,9 @@ export const PRODUCTS: Product[] = [
     price: 11490,
     originalPrice: 12990,
     image: '/images/frame-sun-gold.svg',
+    modelImage: '/images/editorial-2.jpg',
+    fitSize: 'Wide',
+    idealFaceShapes: ['Oval', 'Square', 'Heart'],
     badge: 'Polarized',
     rating: 5.0,
     reviewCount: 109,
@@ -258,7 +306,10 @@ export const PRODUCTS: Product[] = [
     collection: 'Sun Atelier',
     category: 'Sunglasses',
     price: 9890,
-    image: '/images/model-3.jpg',
+    image: '/images/frame-sun-teal.svg',
+    modelImage: '/images/model-3.jpg',
+    fitSize: 'Wide',
+    idealFaceShapes: ['Round', 'Oval'],
     badge: 'Editorial Sun',
     rating: 4.9,
     reviewCount: 92,
@@ -279,6 +330,9 @@ export const PRODUCTS: Product[] = [
     category: 'Sunglasses',
     price: 8990,
     image: '/images/frame-sun-teal.svg',
+    modelImage: '/images/editorial-3.jpg',
+    fitSize: 'Medium',
+    idealFaceShapes: ['Oval', 'Round', 'Heart'],
     rating: 4.8,
     reviewCount: 44,
     description: 'Deep ocean-teal square sunglasses with polarized emerald-tinted lenses.',
@@ -297,7 +351,10 @@ export const PRODUCTS: Product[] = [
     collection: 'Runway Sun',
     category: 'Sunglasses',
     price: 9490,
-    image: '/images/model-4.jpg',
+    image: '/images/frame-sun-gold.svg',
+    modelImage: '/images/model-4.jpg',
+    fitSize: 'Medium',
+    idealFaceShapes: ['Square', 'Heart', 'Oval'],
     badge: 'Trending',
     rating: 4.9,
     reviewCount: 83,
@@ -318,6 +375,9 @@ export const PRODUCTS: Product[] = [
     category: 'Rimless',
     price: 8690,
     image: '/images/frame-pearl.svg',
+    modelImage: '/images/model-6.jpg',
+    fitSize: 'Narrow',
+    idealFaceShapes: ['Round', 'Heart', 'Oval'],
     rating: 4.8,
     reviewCount: 39,
     description: 'Translucent pearl-silver hexagonal optics crafted for minimalist luminous styling.',
@@ -337,6 +397,9 @@ export const PRODUCTS: Product[] = [
     category: 'Blue-Light',
     price: 7690,
     image: '/images/frame-plum.svg',
+    modelImage: '/images/editorial-4.jpg',
+    fitSize: 'Medium',
+    idealFaceShapes: ['Round', 'Square'],
     rating: 4.9,
     reviewCount: 57,
     description: 'Rich orchid-plum cat-eye frames balanced with soft lilac anti-reflective optics.',
@@ -348,6 +411,86 @@ export const PRODUCTS: Product[] = [
       { name: 'Soft Lilac', hex: '#d8b4fe' },
     ],
     features: ['Digital eye-strain filter', 'Hand-polished gloss', 'Custom optical fitting'],
+  },
+];
+
+export const TEAM_MODELS: TeamModel[] = [
+  {
+    id: 'tm-1',
+    name: 'Ananya',
+    role: 'Editorial Muse',
+    portrait: '/images/model-1.jpg',
+    frameName: 'Verve Editorial Optical',
+    frameImage: '/images/frame-amber.svg',
+    frameCategory: 'Acetate · Honey Amber',
+    price: 9490,
+    productId: 'verve-model-05',
+  },
+  {
+    id: 'tm-2',
+    name: 'Rohan',
+    role: 'Lead Architect',
+    portrait: '/images/model-2.jpg',
+    frameName: 'Vega Rimless Navigator',
+    frameImage: '/images/rimless-aviator.svg',
+    frameCategory: 'Rimless · Champagne',
+    price: 10490,
+    productId: 'vega-rimless-03',
+  },
+  {
+    id: 'tm-3',
+    name: 'Meera',
+    role: 'Creative Director',
+    portrait: '/images/model-8.jpg',
+    frameName: 'Lyra Rose Cat-Eye',
+    frameImage: '/images/cat-eye-crystal.svg',
+    frameCategory: 'Blue-Light · Dusty Rose',
+    price: 7990,
+    productId: 'lyra-crystal-04',
+  },
+  {
+    id: 'tm-4',
+    name: 'Kabir',
+    role: 'Optical Engineer',
+    portrait: '/images/model-5.jpg',
+    frameName: 'Aether Halo Round',
+    frameImage: '/images/titanium-round.svg',
+    frameCategory: 'Beta-Titanium · Silver',
+    price: 8490,
+    productId: 'aether-ti-01',
+  },
+  {
+    id: 'tm-5',
+    name: 'Zoya',
+    role: 'Sun Stylist',
+    portrait: '/images/model-4.jpg',
+    frameName: 'Citrine Studio Sun',
+    frameImage: '/images/frame-sun-gold.svg',
+    frameCategory: 'Sunglasses · Citrine Gold',
+    price: 9490,
+    productId: 'citrine-sun-14',
+  },
+  {
+    id: 'tm-6',
+    name: 'Arjun',
+    role: 'Frame Artisan',
+    portrait: '/images/model-7.jpg',
+    frameName: 'Solis Slate Wayfarer',
+    frameImage: '/images/acetate-wayfarer.svg',
+    frameCategory: 'Bio-Acetate · Slate',
+    price: 7290,
+    productId: 'solis-slate-02',
+  },
+  {
+    id: 'tm-7',
+    name: 'Tara',
+    role: 'Optometrist',
+    portrait: '/images/model-6.jpg',
+    frameName: 'Kairo Forest Square',
+    frameImage: '/images/frame-emerald.svg',
+    frameCategory: 'Bio-Acetate · Emerald',
+    price: 7490,
+    productId: 'kairo-emerald-06',
   },
 ];
 
