@@ -688,6 +688,12 @@ h1, h2, h3, h4, .brand-title {
 .team-lineup-section {
   padding: 48px 0 64px;
   border-top: 1px solid var(--glass-border);
+  position: relative;
+}
+
+.team-lineup-section .section-header {
+  position: relative;
+  z-index: 1;
 }
 
 .team-row {
@@ -695,9 +701,11 @@ h1, h2, h3, h4, .brand-title {
   align-items: flex-end;
   justify-content: center;
   gap: 0;
-  padding: 130px 12px 24px;
+  padding: 235px 12px 24px;
   overflow-x: auto;
   overflow-y: visible;
+  position: relative;
+  z-index: 5;
 }
 
 .team-member {
@@ -1355,7 +1363,7 @@ h1, h2, h3, h4, .brand-title {
   }
   .team-row {
     justify-content: flex-start;
-    padding-top: 140px;
+    padding-top: 235px;
   }
   .detail-grid {
     padding: 20px;

@@ -332,8 +332,8 @@ function renderHomePage(): string {
     <section class="team-lineup-section" id="frame-collective">
       <div class="section-header" style="margin-bottom: 0;">
         <div>
-          <div class="section-eyebrow">The Frame Collective · 7 Signature Wearers</div>
-          <h2 class="section-title">Hover Any Model to Inspect Their Spectacles</h2>
+          <div class="section-eyebrow">The Frame Collective</div>
+          <h2 class="section-title">7 Signature Wearers — Hover to Inspect Their Frames</h2>
         </div>
         <span style="font-size: 0.85rem; color: var(--text-secondary);">Hover to lift &amp; preview · Click to shop</span>
       </div>
@@ -834,6 +834,7 @@ function runBiometricAnalysis() {
     const pickedFit = fits[Math.floor(Math.random() * fits.length)];
 
     state.isScanning = false;
+    stopCamera();
     state.scanResult = {
       faceShape: pickedShape,
       pdMm: pickedFit.pd,
@@ -841,7 +842,7 @@ function runBiometricAnalysis() {
       frameWidthMm: pickedFit.width,
       recommendedSpec: pickedFit.spec,
     };
-    state.scanMessage = `Scan complete: ${pickedFit.fit} fit (${pickedShape} face profile) detected.`;
+    state.scanMessage = `Scan complete: ${pickedFit.fit} fit (${pickedShape} face profile) detected. Camera turned off automatically.`;
     render();
   }, 2400);
 }
